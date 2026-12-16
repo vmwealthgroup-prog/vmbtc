@@ -1,6 +1,9 @@
 """VM BTC paper-only API. Live trading is intentionally not implemented."""
 from __future__ import annotations
 import os
+from dotenv import load_dotenv
+load_dotenv()
+
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
