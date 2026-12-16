@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
 import threading
 import uuid
@@ -79,18 +78,23 @@ class PaperEngine:
         with self._connect() as db:
             pos = self._position(db)
             trades = db.execute("SELECT * FROM trades ORDER BY created_at DESC LIMIT 100").fetchall()
+            today = date.today().isoformat()
             realized_today = db.execute(
                 "SELECT COALESCE(SUM(realized_pnl-fee),0) AS pnl FROM trades WHERE substr(created_at,1,10)=?",
-                (date.today().isoformat(),)).fetchone()["pnl"]
+                (today,)).fetchone()["pnl"]
+            realized_total = db.execute(
+                "SELECT COALESCE(SUM(realized_pnl-fee),0) AS pnl FROM trades"
+            ).fetchone()["pnl"]
             unrealized = 0.0
             if pos and mark_price and mark_price > 0:
                 direction = 1 if pos["side"] == "LONG" else -1
                 unrealized = direction * (mark_price - pos["entry_price"]) * pos["qty"]
-            equity = self.config.starting_equity_usd + realized_today + unrealized
+            equity = self.config.starting_equity_usd + realized_total + unrealized
             return {
                 "mode": "PAPER", "paper_mode": True, "live_trading_enabled": False,
                 "paused": db.execute("SELECT value FROM settings WHERE key='paused'").fetchone()["value"] == "true",
                 "equity_usd": round(equity, 4), "realized_pnl_today_usd": round(realized_today, 4),
+                "realized_pnl_total_usd": round(realized_total, 4),
                 "unrealized_pnl_usd": round(unrealized, 4), "position": pos,
                 "recent_trades": [dict(t) for t in trades],
                 "risk": {"max_position_notional_usd": self.config.max_position_notional_usd,
@@ -111,44 +115,43 @@ class PaperEngine:
             raise ValueError("side must be BUY or SELL")
         if price <= 0 or notional_usd <= 0:
             raise ValueError("price and notional_usd must be positive")
-        if notional_usd > self.config.max_position_notional_usd:
-            raise ValueError("order exceeds paper max position notional")
         with self._lock, self._connect() as db:
             paused = db.execute("SELECT value FROM settings WHERE key='paused'").fetchone()["value"] == "true"
             if paused:
                 raise RuntimeError("paper engine is paused")
+            pos = self._position(db)
+            fill = price * (1 + self.config.slippage_bps / 10000 if side == "BUY" else 1 - self.config.slippage_bps / 10000)
+            if pos:
+                expected_side = "LONG" if side == "BUY" else "SHORT"
+                if pos["side"] == expected_side:
+                    raise RuntimeError("position already exists in this direction; duplicate add blocked")
+                # Opposite-side order is a risk-reducing close: close the exact
+                # remaining position quantity, independent of mark-price drift.
+                close_qty = pos["qty"]
+                close_fee = abs(close_qty * fill) * self.config.taker_fee_rate
+                direction = 1 if pos["side"] == "LONG" else -1
+                realized = direction * (fill - pos["entry_price"]) * close_qty
+                db.execute("INSERT INTO trades VALUES(?,?,?,?,?,?,?,?,?)",
+                           (str(uuid.uuid4()), utc_now(), side, close_qty, fill, close_fee,
+                            realized, reason, "PAPER"))
+                db.execute("DELETE FROM position WHERE id=1")
+                self._audit(db, "POSITION_CLOSED", {"side": side, "qty": close_qty,
+                                                     "realized_pnl": realized, "fee": close_fee})
+                return {"status": "filled", "mode": "PAPER", "side": side, "qty": close_qty,
+                        "fill_price": fill, "realized_pnl_usd": realized, "fee_usd": close_fee}
+            if notional_usd > self.config.max_position_notional_usd:
+                raise ValueError("order exceeds paper max position notional")
             today_pnl = db.execute(
                 "SELECT COALESCE(SUM(realized_pnl-fee),0) AS pnl FROM trades WHERE substr(created_at,1,10)=?",
                 (date.today().isoformat(),)).fetchone()["pnl"]
             if today_pnl <= -self.config.max_daily_loss_usd:
                 self._audit(db, "ORDER_BLOCKED_DAILY_LOSS", {"today_pnl": today_pnl})
                 raise RuntimeError("daily paper loss limit reached")
-            pos = self._position(db)
-            qty = notional_usd / price
-            fill = price * (1 + self.config.slippage_bps / 10000 if side == "BUY" else 1 - self.config.slippage_bps / 10000)
+            qty = notional_usd / fill
             fee = abs(qty * fill) * self.config.taker_fee_rate
-            if pos:
-                expected_side = "LONG" if side == "BUY" else "SHORT"
-                if pos["side"] == expected_side:
-                    raise RuntimeError("position already exists in this direction; duplicate add blocked")
-                close_qty = min(qty, pos["qty"])
-                direction = 1 if pos["side"] == "LONG" else -1
-                realized = direction * (fill - pos["entry_price"]) * close_qty
-                close_fee = abs(close_qty * fill) * self.config.taker_fee_rate
-                db.execute("INSERT INTO trades VALUES(?,?,?,?,?,?,?,?,?)",
-                           (str(uuid.uuid4()), utc_now(), side, close_qty, fill, close_fee,
-                            realized, reason, "PAPER"))
-                remaining = pos["qty"] - close_qty
-                db.execute("DELETE FROM position WHERE id=1")
-                if remaining > 1e-12:
-                    db.execute("INSERT INTO position VALUES(1,?,?,?,?,?)",
-                               (pos["side"], remaining, pos["entry_price"], pos["opened_at"], pos["entry_fee"]))
-                self._audit(db, "POSITION_REDUCED_OR_CLOSED", {"side": side, "qty": close_qty, "realized_pnl": realized})
-                return {"status": "filled", "mode": "PAPER", "side": side, "qty": close_qty,
-                        "fill_price": fill, "realized_pnl_usd": realized, "fee_usd": close_fee}
-            open_side = "LONG" if side == "BUY" else "SHORT"
             if notional_usd * self.config.max_leverage > self.config.max_position_notional_usd + 1e-9:
                 raise RuntimeError("paper notional/leverage risk limit exceeded")
+            open_side = "LONG" if side == "BUY" else "SHORT"
             db.execute("INSERT INTO position VALUES(1,?,?,?,?,?)",
                        (open_side, qty, fill, utc_now(), fee))
             db.execute("INSERT INTO trades VALUES(?,?,?,?,?,?,?,?,?)",
