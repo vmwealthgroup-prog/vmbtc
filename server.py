@@ -1,8 +1,8 @@
 """VM BTC paper-only API. Live trading is intentionally not implemented."""
 from __future__ import annotations
 import os
-from pathlib import Path
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from market_data import get_perpetual_ticker, MarketDataError
@@ -33,6 +33,11 @@ class PaperOrder(BaseModel):
     side: str = Field(pattern="^(BUY|SELL|buy|sell)$")
     notional_usd: float = Field(gt=0, le=100)
     reason: str = Field(default="manual paper order", max_length=160)
+
+
+@app.get("/")
+async def dashboard():
+    return FileResponse("index.html")
 
 
 @app.get("/api/health")
