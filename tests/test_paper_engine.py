@@ -52,7 +52,7 @@ def test_duplicate_same_direction_blocked(tmp_path):
         engine.submit_paper_order("BUY", 50, 50000)
 
 
-def test_opposite_order_closes_position_and_realizes_pnl():
+def test_opposite_order_closes_position_and_realizes_pnl(tmp_path):
     engine = make_engine(tmp_path)
     engine.set_paused(False)
     engine.submit_paper_order("BUY", 100, 50000)
