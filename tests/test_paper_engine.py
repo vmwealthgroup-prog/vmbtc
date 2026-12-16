@@ -52,11 +52,11 @@ def test_duplicate_same_direction_blocked(tmp_path):
         engine.submit_paper_order("BUY", 50, 50000)
 
 
-def test_opposite_order_closes_position_and_realizes_pnl(tmp_path):
+def test_opposite_order_closes_position_and_realizes_pnl():
     engine = make_engine(tmp_path)
     engine.set_paused(False)
     engine.submit_paper_order("BUY", 100, 50000)
-    result = engine.submit_paper_order("SELL", 100, 51000)
+    result = engine.submit_paper_order("SELL", 102, 51000)
     assert result["realized_pnl_usd"] == pytest.approx(2.0)
     assert engine.status()["position"] is None
 
