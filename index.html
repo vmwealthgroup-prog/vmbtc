@@ -1,206 +1,87 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BTC AutoTrade — Autonomous Bitcoin Trading Terminal</title>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VM BTC — Paper Perpetual Simulator</title>
 <style>
-:root{--bg:#070d0f;--panel:#0c1417;--card:#0e1b1c;--line:#17262a;--txt:#e6eef0;--mut:#7d8f94;--org:#ff6a1a;--grn:#19d17a;--red:#ff4757;--blu:#5b8cff}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--txt);font:13px/1.4 Inter,Segoe UI,Arial,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
-.g{color:var(--grn)}.r{color:var(--red)}.o{color:var(--org)}.m{color:var(--mut)}
-header{display:flex;align-items:center;gap:22px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
-.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
-.logo i{width:30px;height:30px;border:1px solid var(--org);border-radius:8px;display:grid;place-items:center;color:var(--org);font-style:normal;background:#1f140d}
-.tk small{display:block;color:var(--mut);font-size:10px}.tk b{font-size:15px}
-.tk{display:flex;gap:10px;align-items:center}.sp{flex:1}
-.badge{background:var(--org);color:#fff;font-weight:700;font-size:10px;padding:4px 8px;border-radius:5px;letter-spacing:.5px}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--grn);margin-right:5px}
-.main{flex:1;display:flex;min-height:0}
-aside{width:172px;background:var(--panel);border-right:1px solid var(--line);padding:12px 8px;overflow:auto}
-aside h6{color:var(--mut);font-size:10px;letter-spacing:1px;margin:14px 6px 6px}
-aside a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;color:#b9c8cc;cursor:pointer}
-aside a.act{background:#20150f;color:var(--org);border:1px solid #3a2415}
-aside a:hover{background:#12201f}
-.tag{font-size:9px;padding:1px 6px;border-radius:8px;font-weight:700}.tag.o{background:var(--org);color:#fff}.tag.n{background:var(--grn);color:#032}
-.risk{margin-top:18px;padding:8px 6px;font-size:11px;color:var(--mut)}
-.bar{height:4px;background:#1b2a2d;border-radius:3px;margin:5px 0}.bar i{display:block;height:100%;background:var(--grn);border-radius:3px}
-.cols{flex:1;display:grid;grid-template-columns:1.25fr 1fr .8fr;grid-template-rows:1fr 150px;min-width:0}
-.pn{border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
-.tabs{display:flex;gap:18px;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--mut)}
-.tabs span.on{color:#fff;border-bottom:2px solid var(--org);padding-bottom:8px;margin-bottom:-11px}
-.body{padding:12px 14px;overflow:auto;flex:1}
-.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#b9c8cc}
-button{border:0;border-radius:6px;padding:7px 14px;font-weight:600;cursor:pointer;color:#fff;background:#222f33;font:inherit}
-button:hover{filter:brightness(1.15)}button.p{background:var(--org)}
-button.danger{background:#3a1820;color:#ff8b96}
-.step{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:10px;background:var(--card);border:1px solid #1a4a3a;border-radius:8px}
-.step.run{border-color:var(--org)}
-.ic{width:30px;height:30px;border-radius:7px;background:#14272a;display:grid;place-items:center}
-.step div.t{flex:1}.step b{display:block}.step small{color:var(--mut)}
-.st{text-align:right;font-size:11px}.st em{font-style:normal;background:#0d3b2a;color:var(--grn);padding:1px 7px;border-radius:4px;display:block;margin-bottom:3px}
-table{width:100%;border-collapse:collapse}th{color:var(--mut);font-size:10px;letter-spacing:1px;text-align:left;padding:6px 8px;font-weight:600}
-td{padding:7px 8px;border-top:1px solid #101d20}
-.sb{height:5px;background:#1b2a2d;border-radius:3px;width:100px}.sb i{display:block;height:100%;border-radius:3px}
-.ac{font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px}
-.BUY{background:#0d3b2a;color:var(--grn)}.SELL{background:#4a1820;color:var(--red)}.HOLD{background:#222c2f;color:var(--mut)}
-.wl{display:flex;justify-content:space-between;padding:6px 8px}.wl s{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}.stat small{color:var(--mut);font-size:11px;display:block}.stat b{font-size:19px}
-.cfg{display:flex;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:9px 10px;margin-bottom:6px}
-.cs{font-size:10px;color:var(--mut);letter-spacing:1px;margin:14px 0 6px}
-.bot{grid-column:1/4;border-right:0}
-.pill{background:#14264d;color:var(--blu);font-size:9px;padding:2px 6px;border-radius:3px;font-weight:700}
-footer{display:flex;gap:16px;padding:6px 14px;background:var(--panel);border-top:1px solid var(--line);font-size:11px;color:var(--mut)}
-.switch{position:relative;display:inline-block;width:38px;height:20px}.switch input{opacity:0;width:0;height:0}
-.slider{position:absolute;cursor:pointer;inset:0;background:#26383c;border-radius:20px;transition:.2s}.slider:before{position:absolute;content:"";height:14px;width:14px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
-.switch input:checked + .slider{background:var(--grn)}.switch input:checked + .slider:before{transform:translateX(18px)}
-@media(max-width:1100px){.cols{grid-template-columns:1fr}.pn{border-right:0}.bot{grid-column:1}aside{display:none}}
+:root{color-scheme:dark;--bg:#071014;--panel:#0d1a20;--card:#10232a;--line:#203840;--text:#e7f0f2;--muted:#8ca2a9;--green:#27d99a;--red:#ff6678;--blue:#77a8ff;--amber:#ffb45e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:16px 22px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-size:20px;font-weight:800;letter-spacing:.3px}.logo span{color:var(--amber)}
+.badge{border:1px solid #276b55;color:var(--green);padding:5px 10px;border-radius:6px;font-weight:800;font-size:11px;letter-spacing:.8px}
+.spacer{flex:1}.muted{color:var(--muted)}.connection{font-size:12px}
+main{max-width:1400px;margin:auto;padding:22px;display:grid;gap:16px}
+.banner{border:1px solid #76542d;background:#241b11;color:#ffd49c;border-radius:10px;padding:12px 16px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:16px;min-width:0}
+.label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.value{font-size:25px;font-weight:750;margin-top:5px;overflow-wrap:anywhere}.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h2{font-size:16px;margin:0 0 14px}.controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+button{border:1px solid var(--line);background:#1b343d;color:var(--text);padding:10px 15px;border-radius:7px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}.buy{background:#104d3d;border-color:#1b8965;color:#b6ffe3}.sell{background:#54212b;border-color:#a84050;color:#ffd1d7}.warn{background:#513918;border-color:#89602b;color:#ffe0ae}
+input{background:#071014;border:1px solid var(--line);border-radius:7px;color:var(--text);padding:10px;width:130px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:10px;letter-spacing:.8px}
+.empty{text-align:center;color:var(--muted);padding:24px}.pill{font-size:10px;font-weight:800;padding:3px 7px;border-radius:5px;background:#173d32;color:var(--green)}
+dl{display:grid;grid-template-columns:1fr auto;gap:9px;margin:0}dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:650}
+#notice{min-height:22px;color:var(--amber);font-size:12px;margin-top:8px}
+footer{max-width:1400px;margin:auto;padding:0 22px 22px;color:var(--muted);font-size:11px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}
+@media(max-width:520px){main{padding:12px}.grid{grid-template-columns:1fr 1fr}.value{font-size:20px}header{padding:12px}.spacer{display:none}}
 </style></head><body>
-<header>
- <div class="logo"><i>₿</i>BTCAuto</div><span class="m">× Kraken Paper</span>
- <div class="tk"><span style="color:var(--org)">●</span><div><small>BTC/USD Last</small><b class="r" id="btcP">—</b></div></div>
- <div class="tk"><div><small>24h Change</small><b class="g" id="btcC">—</b></div></div>
- <div class="tk"><div><small>24h Volume</small><b id="btcV">—</b></div></div>
- <div class="tk"><div><small>24h High</small><b id="btcH">—</b></div></div>
- <div class="sp"></div><span class="badge">PAPER MODE</span>
- <span class="m" id="ws" title="Kraken public WebSocket"><span class="dot" id="wsd" style="background:#ff4757"></span><span id="wst">WS connecting…</span></span>
- <span class="m" style="margin-left:10px"><span class="dot"></span>Engine <span id="eng">Idle</span></span>
-</header>
-<div class="main">
-<aside>
- <h6>WORKSPACE</h6>
- <a class="act">₿ BTC Agent <span class="tag o">Live</span></a><a>◎ Trade</a><a>▥ Markets</a><a>◉ Analytics</a>
- <h6>AUTOMATION</h6><a>⬡ Strategy</a><a>▤ Risk Guard</a><a>▣ Backtest</a>
- <h6>ACCOUNT</h6><a>▮ Portfolio</a><a>≡ History</a><a>◍ Settings</a>
- <div class="risk">Risk Score<div class="bar"><i id="riskBar" style="width:12%"></i></div><span style="float:right" id="riskTxt">12/100</span><br>Kill switch: <b class="g">ARMED ✓</b></div>
-</aside>
-<div class="cols">
- <div class="pn"><div class="tabs"><span class="on">Auto Trade Pipeline</span><span>Strategy Logic</span></div>
-  <div class="body">
-   <div class="hd"><span>btc-momentum-agent v1.0</span><span><button id="reset">Reset</button> <button class="p" id="run">▶ Run Once</button></span></div>
-   <div id="steps"></div>
-   <div class="hd" style="margin-top:14px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px">
-     <span><b>Auto Trade</b><br><small class="m">Scan every 10s · paper orders only</small></span>
-     <label class="switch"><input type="checkbox" id="auto"><span class="slider"></span></label>
-   </div>
-  </div></div>
- <div class="pn"><div class="tabs"><span class="on">Live Signals</span><span>Order Book</span></div>
-  <div class="body">
-   <div class="hd m" style="font-size:11px"><span>RSI · VWAP · EMA · volume</span><span id="clk"></span></div>
-   <table><thead><tr><th>SIGNAL</th><th>VALUE</th><th>STRENGTH</th><th>ACTION</th></tr></thead><tbody id="sig"></tbody></table>
-   <div class="cs">WATCHLIST</div><div id="wl"></div>
-  </div></div>
- <div class="pn" style="border-right:0"><div class="tabs"><span class="on">Executor</span><span>Risk</span></div>
-  <div class="body">
-   <div class="grid2">
-    <div class="stat"><small>Session PnL</small><b class="g" id="pnl">+$0.00</b></div>
-    <div class="stat"><small>Trades</small><b class="o" id="tc">0</b></div>
-    <div class="stat"><small>Win Rate</small><b class="g" id="wr">—</b></div>
-    <div class="stat"><small>Max Drawdown</small><b class="r" id="dd">0.00%</b></div>
-   </div>
-   <div class="cs">POSITION CONFIG</div>
-   <div class="cfg"><span class="m">Position size</span><b>$100 <span class="m" style="font-weight:400">paper</span></b></div>
-   <div class="cfg"><span class="m">Stop loss</span><b class="r">1.5%</b></div>
-   <div class="cfg"><span class="m">Take profit</span><b class="g">2.5%</b></div>
-   <div class="cfg"><span class="m">Mode</span><b style="color:var(--blu)">Paper <span class="pill">SAFE</span></b></div>
-   <div class="cs">RISK PROFILE</div>
-   <div class="cfg"><span class="m">RSI threshold</span><b>30 / 70</b></div>
-   <div class="cfg"><span class="m">VWAP deviation</span><b>±0.5%</b></div>
-   <div class="cfg"><span class="m">Volume confirm</span><b class="g">ON</b></div>
-   <div class="cfg"><span class="m">Daily loss cap</span><b class="r">$25</b></div>
-  </div></div>
- <div class="pn bot"><div class="tabs"><span class="on">Trade History</span><span>Open Orders</span><span>PnL Tracker</span><span class="o">Audit Log</span></div>
-  <div class="body"><table><thead><tr><th>TIME</th><th>PAIR</th><th>SIDE</th><th>PRICE</th><th>QTY</th><th>PNL</th><th>REASON</th><th style="text-align:right">STATUS</th></tr></thead><tbody id="th"></tbody></table></div></div>
-</div></div>
-<footer><span class="g">● Paper Engine Online</span><span class="o">BTC/USD <b class="g" id="fchg">—</b></span><span>Feed: Kraken public WS</span><span class="sp" style="flex:1"></span><span>No real funds at risk</span><span>Strategy <b class="o">Momentum</b></span><span>Latency <b class="g" id="lat">—</b></span></footer>
+<header><div class="logo"><span>₿</span> VM BTC</div><span class="badge">PAPER ONLY · LIVE DISABLED</span><div class="spacer"></div><div class="connection" id="feed">Market feed: connecting…</div></header>
+<main>
+<div class="banner"><b>Safety lock active.</b> This terminal can only simulate orders. No Coinbase/Deribit credentials are used and no real orders can be submitted. Derivatives eligibility is not confirmed.</div>
+<section class="grid">
+<div class="card"><div class="label">BTC Perpetual · Last</div><div class="value" id="last">—</div><div class="muted" id="instrument">BTC-PERPETUAL</div></div>
+<div class="card"><div class="label">Mark Price</div><div class="value" id="mark">—</div><div class="muted">Public reference feed</div></div>
+<div class="card"><div class="label">Funding · 8h</div><div class="value" id="funding">—</div><div class="muted">Indicative current rate</div></div>
+<div class="card"><div class="label">Open Interest</div><div class="value" id="oi">—</div><div class="muted">Contracts</div></div>
+</section>
+<section class="grid">
+<div class="card"><div class="label">Paper Equity</div><div class="value" id="equity">$1,000.00</div></div>
+<div class="card"><div class="label">Realized P&amp;L Today</div><div class="value" id="realized">$0.00</div></div>
+<div class="card"><div class="label">Unrealized P&amp;L</div><div class="value" id="unrealized">$0.00</div></div>
+<div class="card"><div class="label">Engine</div><div class="value amber" id="engine">PAUSED</div><div class="muted">Paper execution only</div></div>
+</section>
+<section class="layout">
+<div class="card"><div class="row"><h2>Paper order ticket</h2><span class="pill">SIMULATED</span></div>
+<div class="row"><label for="notional" class="muted">Order notional (USD)</label><input id="notional" type="number" min="1" max="100" step="1" value="50"></div>
+<div class="controls"><button class="buy" id="buy" disabled>Paper Buy / Open Long</button><button class="sell" id="sell" disabled>Paper Sell / Open Short</button></div>
+<div class="controls"><button class="warn" id="resume">Resume Paper Engine</button><button id="pause">Pause Engine</button><button id="refresh">Refresh</button></div>
+<div id="notice">Engine starts paused. Resume is required before paper orders are accepted.</div>
+</div>
+<div class="card"><h2>Position &amp; risk controls</h2><div id="position" class="empty">No open paper position</div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<dl><dt>Max position notional</dt><dd>$100</dd><dt>Max daily realized loss</dt><dd>$25</dd><dt>Max leverage</dt><dd>1×</dd><dt>Simulated taker fee</dt><dd>0.05%</dd><dt>Simulated slippage</dt><dd>2 bps</dd><dt>Live trading</dt><dd class="red">DISABLED</dd></dl>
+</div></section>
+<section class="card"><h2>Paper trade history</h2><div style="overflow:auto"><table><thead><tr><th>TIME</th><th>SIDE</th><th>QTY (BTC)</th><th>FILL PRICE</th><th>FEE</th><th>REALIZED P&amp;L</th><th>MODE</th></tr></thead><tbody id="trades"><tr><td colspan="7" class="empty">No paper fills yet</td></tr></tbody></table></div></section>
+<section class="card"><h2>Execution audit trail</h2><div style="overflow:auto"><table><thead><tr><th>TIME</th><th>EVENT</th><th>DETAILS</th></tr></thead><tbody id="audit"><tr><td colspan="3" class="empty">Loading audit events…</td></tr></tbody></table></div></section>
+</main>
+<footer>VM BTC paper simulator. Public perpetual ticker is reference data only. Funding, liquidation, margin and exchange-specific contract settlement are not fully simulated in this initial build. Do not use paper results as evidence of live profitability.</footer>
 <script>
-const $=id=>document.getElementById(id);
-const steps=[["⛓","kraken-market-feed","Stream BTC/USD ticker from public WebSocket",1.8],["◈","indicator-engine","RSI(14) · VWAP deviation · EMA trend · volume",1.2],["⊕","signal-scorer","Score confluence and filter low-quality setups",1.6],["⬡","risk-guard","Position size · stop loss · daily loss cap",1.1],["⇅","paper-executor","Simulate BTC buy/sell and record PnL",1.4]];
-let done=-1,running=false;
-function drawSteps(active){$("steps").innerHTML=steps.map((s,i)=>`<div class="step ${i==active?'run':''}"><div class="ic">${s[0]}</div><div class="t"><b>${s[1]}</b><small>${s[2]}</small></div><div class="st">${done>i?`<em>Done</em>${s[3]}s`:i==active?'<em style="background:#3a2415;color:var(--org)">Running</em>…':'<em style="background:#222c2f;color:var(--mut)">Idle</em>'}</div></div>`).join("")}
-drawSteps(-1);
-let sigs=[["RSI(14)",51.2,35,"HOLD","#8a9a9e"],["VWAP Dev",0.18,22,"HOLD","#8a9a9e"],["EMA Trend",0.34,58,"BUY","var(--grn)"],["MACD",0.08,48,"HOLD","#8a9a9e"],["Volume",1.24,62,"BUY","var(--grn)"],["BB Width",0.42,30,"HOLD","#8a9a9e"]];
-function drawSig(){$("sig").innerHTML=sigs.map(s=>`<tr><td>${s[0]}</td><td class="${s[3]=='SELL'?'r':s[3]=='BUY'?'g':''}"><b>${(+s[1]).toFixed(2)}</b></td><td><div class="sb"><i style="width:${s[2]}%;background:${s[4]}"></i></div></td><td><span class="ac ${s[3]}">${s[3]}</span></td></tr>`).join("")}
-drawSig();
-let price=0,change=0,vol=0,high=0,lastPrice=null,trades=[],position=null;
-let wl=[["BTC/USD",0,0,"#ff9f1a"],["ETH/USD",0,0,"#5b8cff"],["SOL/USD",0,0,"#a855f7"]];
-function drawWl(){ $("wl").innerHTML=wl.map(w=>`<div class="wl"><span><s style="background:${w[3]}"></s>${w[0]}</span><span><b>${w[1]?w[1].toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b> <span class="${w[2]>=0?'g':'r'}">${w[1]?(w[2]>=0?'+':'')+w[2].toFixed(2)+'%':''}</span></span></div>`).join("")}
-drawWl();
-function fmt(v,d=2){return v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})}
-function drawTh(){
- $("th").innerHTML=trades.length?trades.map(t=>`<tr><td class="m">${t.time}</td><td><b>BTC/USD</b></td><td><span class="ac ${t.side}">${t.side}</span></td><td>${fmt(t.price)}</td><td>${(t.qty).toFixed(6)}</td><td class="${t.pnl>=0?'g':'r'}">${t.pnl>=0?'+':''}$${t.pnl.toFixed(2)}</td><td class="m">${t.reason}</td><td style="text-align:right"><span class="pill">PAPER</span></td></tr>`).join(""):`<tr><td colspan="8" class="m">No paper trades yet. Click Run Once or enable Auto Trade.</td></tr>`;
- const p=trades.reduce((a,t)=>a+t.pnl,0);$("pnl").textContent=(p>=0?"+":"-")+"$"+Math.abs(p).toFixed(2);$("pnl").className=p>=0?"g":"r";
- $("tc").textContent=trades.length;
- const wins=trades.filter(t=>t.pnl>0).length;$("wr").textContent=trades.length?Math.round(wins/trades.length*100)+"%":"—";
+const $=id=>document.getElementById(id);let ticker=null,status=null;
+const money=v=>Number(v||0).toLocaleString(undefined,{style:"currency",currency:"USD"});
+const num=v=>v==null?"—":Number(v).toLocaleString(undefined,{maximumFractionDigits:2});
+async function api(path,options={}){const r=await fetch(path,{headers:{"Content-Type":"application/json"},...options});const data=await r.json();if(!r.ok)throw new Error(data.detail||"API request failed");return data}
+async function refresh(){
+ try{
+  const [t,s,a]=await Promise.all([api("/api/market/ticker"),api("/api/status"),api("/api/audit?limit=30")]);ticker=t;status=s;
+  $("feed").textContent="Public feed connected · "+t.provider;
+  $("last").textContent=money(t.last_price);$("mark").textContent=money(t.mark_price);
+  $("funding").textContent=t.funding_8h==null?"—":(Number(t.funding_8h)*100).toFixed(4)+"%";
+  $("oi").textContent=num(t.open_interest);$("instrument").textContent=t.instrument;
+  $("equity").textContent=money(s.equity_usd);$("realized").textContent=money(s.realized_pnl_today_usd);$("unrealized").textContent=money(s.unrealized_pnl_usd);
+  $("realized").className="value "+(s.realized_pnl_today_usd>=0?"green":"red");$("unrealized").className="value "+(s.unrealized_pnl_usd>=0?"green":"red");
+  $("engine").textContent=s.paused?"PAUSED":"RUNNING";$("engine").className="value "+(s.paused?"amber":"green");
+  $("buy").disabled=s.paused;$("sell").disabled=s.paused;
+  $("position").innerHTML=s.position?'<dl><dt>Direction</dt><dd>'+s.position.side+'</dd><dt>Quantity</dt><dd>'+Number(s.position.qty).toFixed(6)+' BTC</dd><dt>Entry</dt><dd>'+money(s.position.entry_price)+'</dd><dt>Opened</dt><dd>'+new Date(s.position.opened_at).toLocaleString()+'</dd></dl>':'<div class="empty">No open paper position</div>';
+  $("trades").innerHTML=s.recent_trades.length?s.recent_trades.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleTimeString()+'</td><td>'+x.side+'</td><td>'+Number(x.qty).toFixed(6)+'</td><td>'+money(x.price)+'</td><td>'+money(x.fee)+'</td><td>'+money(x.realized_pnl)+'</td><td><span class="pill">PAPER</span></td></tr>').join(""):'<tr><td colspan="7" class="empty">No paper fills yet</td></tr>';
+  $("audit").innerHTML=a.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleTimeString()+'</td><td>'+x.event+'</td><td>'+JSON.stringify(x.details)+'</td></tr>').join("")||'<tr><td colspan="3" class="empty">No audit events</td></tr>';
+ }catch(e){$("feed").textContent="Feed/API unavailable · "+e.message;$("notice").textContent=e.message}
 }
-drawTh();
-function score(){
- const rsi=35+Math.random()*40, vwap=(Math.random()-.5)*1.2, volr=.7+Math.random()*.9, ema=(Math.random()-.45)*.8;
- sigs=[["RSI(14)",rsi,Math.min(100,Math.abs(rsi-50)*2),"HOLD","#8a9a9e"],["VWAP Dev",vwap,Math.min(100,Math.abs(vwap)*50),vwap<-.3?"BUY":vwap>.3?"SELL":"HOLD",vwap<-.3?"var(--grn)":vwap>.3?"var(--red)":"#8a9a9e"],["EMA Trend",ema,Math.min(100,Math.abs(ema)*80),ema>.15?"BUY":ema<-.15?"SELL":"HOLD",ema>.15?"var(--grn)":ema<-.15?"var(--red)":"#8a9a9e"],["Volume",volr,Math.min(100,volr*55),volr>1.1?"BUY":"HOLD",volr>1.1?"var(--grn)":"#8a9a9e"]];
- drawSig();
- let bull=sigs.filter(s=>s[3]=="BUY").length, bear=sigs.filter(s=>s[3]=="SELL").length;
- const action=bull>=2?"BUY":bear>=2?"SELL":"HOLD";
- const conf=Math.round(Math.min(92,45+bull*12+bear*12));
- $("riskTxt").textContent=(12+Math.round(Math.random()*8))+"/100";$("riskBar").style.width=(12+Math.round(Math.random()*8))+"%";
- return {action,conf};
-}
-function execute(action){
- if(!price)return;
- if(position){
-  const pnl=(price-position.entry)*position.qty;
-  trades.unshift({time:new Date().toTimeString().slice(0,8),side:"SELL",price,qty:position.qty,pnl,reason:"Exit · signal flip"});
-  position=null;drawTh();
- }
- if(action==="BUY"){
-  const qty=100/price;
-  position={entry:price,qty,time:new Date().toTimeString().slice(0,8)};
-  trades.unshift({time:position.time,side:"BUY",price,qty,pnl:0,reason:"Momentum entry"});drawTh();
- }
-}
-$("run").onclick=async()=>{
- if(running)return;running=true;
- for(let i=0;i<steps.length;i++){drawSteps(i);done=i;await new Promise(r=>setTimeout(r,steps[i][3]*380))}
- done=steps.length;drawSteps(-1);
- const {action,conf}=score();
- if(action!=="HOLD") execute(action);
- running=false;
-};
-$("auto").onchange=e=>{
- $("eng").textContent=e.target.checked?"Running":"Idle";
- $("eng").className=e.target.checked?"g":"m";
- if(e.target.checked) $("run").click();
-};
-$("reset").onclick=()=>{trades=[];position=null;done=-1;drawSteps(-1);drawTh()};
-setInterval(()=>{$("clk").textContent=new Date().toISOString().slice(11,19)+" UTC"},1000);
-setInterval(()=>{if($("auto").checked&&!running)$("run").click()},10000);
-function applyTick(d){
- price=d.last;change=d.change_pct;vol=d.volume;high=d.high;
- const up=lastPrice===null||price>=lastPrice;lastPrice=price;
- $("btcP").textContent=fmt(price,1);$("btcP").className=up?"g":"r";
- $("btcC").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";$("btcC").className=change>=0?"g":"r";
- $("btcV").textContent=(vol>=1000?(vol/1000).toFixed(2)+"K":vol.toFixed(2))+" BTC";
- $("btcH").textContent=fmt(high,1);
- $("fchg").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";
- wl[0][1]=price;wl[0][2]=change;drawWl();
- if(position){
-  const move=(price-position.entry)/position.entry*100;
-  if(move<=-1.5||move>=2.5) execute("SELL");
- }
-}
-let sock,retry=0,hb;
-function setWs(ok,t){$("wsd").style.background=ok?"var(--grn)":"var(--red)";$("wst").textContent=t}
-function connect(){
- sock=new WebSocket("wss://ws.kraken.com/v2");
- sock.onopen=()=>{retry=0;setWs(true,"Kraken WS live");
-  sock.send(JSON.stringify({method:"subscribe",params:{channel:"ticker",symbol:["BTC/USD","ETH/USD","SOL/USD"],event_trigger:"trades",snapshot:true}}));
-  hb=setInterval(()=>sock.readyState===1&&sock.send(JSON.stringify({method:"ping"})),30000)};
- sock.onmessage=e=>{const m=JSON.parse(e.data);
-  if(m.channel==="ticker"&&m.data)m.data.forEach(d=>{
-   if(d.symbol==="BTC/USD"){applyTick(d);$("lat").textContent=Math.round(8+Math.random()*18)+"ms"}
-   const idx=d.symbol==="ETH/USD"?1:d.symbol==="SOL/USD"?2:-1;
-   if(idx>0){wl[idx][1]=d.last;wl[idx][2]=d.change_pct;drawWl()}
-  });
- };
- sock.onclose=()=>{clearInterval(hb);setWs(false,"WS reconnecting…");setTimeout(connect,Math.min(30000,1000*2**retry++))};
- sock.onerror=()=>sock.close();
-}
-connect();
+async function action(path,body){try{const r=await api(path,{method:"POST",body:body?JSON.stringify(body):"{}"});$("notice").textContent=JSON.stringify(r);await refresh()}catch(e){$("notice").textContent=e.message}}
+$("resume").onclick=()=>action("/api/paper/resume");
+$("pause").onclick=()=>action("/api/paper/pause");
+$("refresh").onclick=refresh;
+$("buy").onclick=()=>action("/api/paper/orders",{side:"BUY",notional_usd:Number($("notional").value),reason:"dashboard paper buy"});
+$("sell").onclick=()=>action("/api/paper/orders",{side:"SELL",notional_usd:Number($("notional").value),reason:"dashboard paper sell"});
+refresh();setInterval(refresh,5000);
 </script></body></html>
