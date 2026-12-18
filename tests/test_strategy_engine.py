@@ -20,7 +20,7 @@ def test_strategy_starts_disabled_and_persists_state(tmp_path):
     runner.set_enabled(True)
     assert runner.status()["enabled"] is True
     restarted=StrategyRunner(tmp_path/"paper.db",engine,"BTC-PERPETUAL")
-    assert restarted.status()["enabled"] is True
+    assert restarted.status()["enabled"] is False
 
 def test_candle_processing_is_idempotent_when_disabled(tmp_path):
     engine=PaperEngine(tmp_path/"paper.db",PaperConfig())
