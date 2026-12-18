@@ -39,6 +39,7 @@ class PaperEngine:
             CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
             """)
             db.execute("INSERT OR IGNORE INTO settings(key,value) VALUES('paused','true')")
+            db.execute("UPDATE settings SET value='true' WHERE key='paused'")
             self._audit(db,"ENGINE_INITIALIZED",{"paper_mode":True,"live_trading_enabled":False})
 
     def _audit(self,db,event,details):
