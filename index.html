@@ -55,13 +55,13 @@ footer{display:flex;gap:16px;padding:6px 14px;background:var(--panel);border-top
 @media(max-width:1100px){.cols{grid-template-columns:1fr}.pn{border-right:0}.bot{grid-column:1}aside{display:none}}
 </style></head><body>
 <header>
- <div class="logo"><i>₿</i>BTCAuto</div><span class="m">× Kraken Paper</span>
- <div class="tk"><span style="color:var(--org)">●</span><div><small>BTC/USD Last</small><b class="r" id="btcP">—</b></div></div>
+ <div class="logo"><i>₿</i>BTCAuto</div><span class="m">× Deribit Paper</span>
+ <div class="tk"><span style="color:var(--org)">●</span><div><small>BTC-PERP Last</small><b class="r" id="btcP">—</b></div></div>
  <div class="tk"><div><small>24h Change</small><b class="g" id="btcC">—</b></div></div>
  <div class="tk"><div><small>24h Volume</small><b id="btcV">—</b></div></div>
  <div class="tk"><div><small>24h High</small><b id="btcH">—</b></div></div>
  <div class="sp"></div><span class="badge">PAPER MODE</span>
- <span class="m" id="ws" title="Kraken public WebSocket"><span class="dot" id="wsd" style="background:#ff4757"></span><span id="wst">WS connecting…</span></span>
+ <span class="m" id="ws" title="Deribit public WebSocket"><span class="dot" id="wsd" style="background:#ff4757"></span><span id="wst">WS connecting…</span></span>
  <span class="m" style="margin-left:10px"><span class="dot"></span>Engine <span id="eng">Idle</span></span>
 </header>
 <div class="main">
@@ -110,10 +110,10 @@ footer{display:flex;gap:16px;padding:6px 14px;background:var(--panel);border-top
  <div class="pn bot"><div class="tabs"><span class="on">Trade History</span><span>Open Orders</span><span>PnL Tracker</span><span class="o">Audit Log</span></div>
   <div class="body"><table><thead><tr><th>TIME</th><th>PAIR</th><th>SIDE</th><th>PRICE</th><th>QTY</th><th>PNL</th><th>REASON</th><th style="text-align:right">STATUS</th></tr></thead><tbody id="th"></tbody></table></div></div>
 </div></div>
-<footer><span class="g">● Paper Engine Online</span><span class="o">BTC/USD <b class="g" id="fchg">—</b></span><span>Feed: Kraken public WS</span><span class="sp" style="flex:1"></span><span>No real funds at risk</span><span>Strategy <b class="o">Momentum</b></span><span>Latency <b class="g" id="lat">—</b></span></footer>
+<footer><span class="g">● Paper Engine Online</span><span class="o">BTC/USD <b class="g" id="fchg">—</b></span><span>Feed: Deribit public WS</span><span class="sp" style="flex:1"></span><span>No real funds at risk</span><span>Strategy <b class="o">Momentum</b></span><span>Latency <b class="g" id="lat">—</b></span></footer>
 <script>
 const $=id=>document.getElementById(id);
-const steps=[["⛓","kraken-market-feed","Stream BTC/USD ticker from public WebSocket",1.8],["◈","indicator-engine","RSI(14) · VWAP deviation · EMA trend · volume",1.2],["⊕","signal-scorer","Score confluence and filter low-quality setups",1.6],["⬡","risk-guard","Position size · stop loss · daily loss cap",1.1],["⇅","paper-executor","Simulate BTC buy/sell and record PnL",1.4]];
+const steps=[["⛓","deribit-market-feed","Stream BTC-PERPETUAL ticker from Deribit public WebSocket",1.8],["◈","indicator-engine","RSI(14) · VWAP deviation · EMA trend · volume",1.2],["⊕","signal-scorer","Score confluence and filter low-quality setups",1.6],["⬡","risk-guard","Position size · stop loss · daily loss cap",1.1],["⇅","paper-executor","Simulate BTC buy/sell and record PnL",1.4]];
 let done=-1,running=false;
 function drawSteps(active){$("steps").innerHTML=steps.map((s,i)=>`<div class="step ${i==active?'run':''}"><div class="ic">${s[0]}</div><div class="t"><b>${s[1]}</b><small>${s[2]}</small></div><div class="st">${done>i?`<em>Done</em>${s[3]}s`:i==active?'<em style="background:#3a2415;color:var(--org)">Running</em>…':'<em style="background:#222c2f;color:var(--mut)">Idle</em>'}</div></div>`).join("")}
 drawSteps(-1);
@@ -121,7 +121,7 @@ let sigs=[["RSI(14)",51.2,35,"HOLD","#8a9a9e"],["VWAP Dev",0.18,22,"HOLD","#8a9a
 function drawSig(){$("sig").innerHTML=sigs.map(s=>`<tr><td>${s[0]}</td><td class="${s[3]=='SELL'?'r':s[3]=='BUY'?'g':''}"><b>${(+s[1]).toFixed(2)}</b></td><td><div class="sb"><i style="width:${s[2]}%;background:${s[4]}"></i></div></td><td><span class="ac ${s[3]}">${s[3]}</span></td></tr>`).join("")}
 drawSig();
 let price=0,change=0,vol=0,high=0,lastPrice=null,trades=[],position=null;
-let wl=[["BTC/USD",0,0,"#ff9f1a"],["ETH/USD",0,0,"#5b8cff"],["SOL/USD",0,0,"#a855f7"]];
+let wl=[["BTC-PERPETUAL",0,0,"#ff9f1a"]];
 function drawWl(){ $("wl").innerHTML=wl.map(w=>`<div class="wl"><span><s style="background:${w[3]}"></s>${w[0]}</span><span><b>${w[1]?w[1].toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b> <span class="${w[2]>=0?'g':'r'}">${w[1]?(w[2]>=0?'+':'')+w[2].toFixed(2)+'%':''}</span></span></div>`).join("")}
 drawWl();
 function fmt(v,d=2){return v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})}
@@ -172,7 +172,13 @@ $("reset").onclick=()=>{trades=[];position=null;done=-1;drawSteps(-1);drawTh()};
 setInterval(()=>{$("clk").textContent=new Date().toISOString().slice(11,19)+" UTC"},1000);
 setInterval(()=>{if($("auto").checked&&!running)$("run").click()},10000);
 function applyTick(d){
- price=d.last;change=d.change_pct;vol=d.volume;high=d.high;
+ const nextPrice=Number(d.last_price);
+ if(!Number.isFinite(nextPrice)||nextPrice<=0)return;
+ price=nextPrice;
+ const stats=d.stats||{};
+ change=Number.isFinite(Number(stats.price_change))?Number(stats.price_change):0;
+ vol=Number.isFinite(Number(stats.volume))?Number(stats.volume):0;
+ high=Number.isFinite(Number(stats.high))?Number(stats.high):price;
  const up=lastPrice===null||price>=lastPrice;lastPrice=price;
  $("btcP").textContent=fmt(price,1);$("btcP").className=up?"g":"r";
  $("btcC").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";$("btcC").className=change>=0?"g":"r";
@@ -185,21 +191,30 @@ function applyTick(d){
   if(move<=-1.5||move>=2.5) execute("SELL");
  }
 }
-let sock,retry=0,hb;
+let sock,retry=0;
 function setWs(ok,t){$("wsd").style.background=ok?"var(--grn)":"var(--red)";$("wst").textContent=t}
 function connect(){
- sock=new WebSocket("wss://ws.kraken.com/v2");
- sock.onopen=()=>{retry=0;setWs(true,"Kraken WS live");
-  sock.send(JSON.stringify({method:"subscribe",params:{channel:"ticker",symbol:["BTC/USD","ETH/USD","SOL/USD"],event_trigger:"trades",snapshot:true}}));
-  hb=setInterval(()=>sock.readyState===1&&sock.send(JSON.stringify({method:"ping"})),30000)};
- sock.onmessage=e=>{const m=JSON.parse(e.data);
-  if(m.channel==="ticker"&&m.data)m.data.forEach(d=>{
-   if(d.symbol==="BTC/USD"){applyTick(d);$("lat").textContent=Math.round(8+Math.random()*18)+"ms"}
-   const idx=d.symbol==="ETH/USD"?1:d.symbol==="SOL/USD"?2:-1;
-   if(idx>0){wl[idx][1]=d.last;wl[idx][2]=d.change_pct;drawWl()}
-  });
+ sock=new WebSocket("wss://www.deribit.com/ws/api/v2");
+ sock.onopen=()=>{
+  retry=0;
+  setWs(true,"Deribit WS connected");
+  sock.send(JSON.stringify({
+   jsonrpc:"2.0",id:1,method:"public/subscribe",
+   params:{channels:["ticker.BTC-PERPETUAL.100ms"]}
+  }));
  };
- sock.onclose=()=>{clearInterval(hb);setWs(false,"WS reconnecting…");setTimeout(connect,Math.min(30000,1000*2**retry++))};
+ sock.onmessage=e=>{
+  let m;
+  try{m=JSON.parse(e.data)}catch(_){return}
+  if(m.error){setWs(false,"Deribit feed error");return}
+  if(m.method==="subscription"&&m.params&&m.params.channel==="ticker.BTC-PERPETUAL.100ms"&&m.params.data){
+   const tick=m.params.data;
+   applyTick(tick);
+   if(Number.isFinite(tick.timestamp))$("lat").textContent=Math.max(0,Date.now()-tick.timestamp)+"ms";
+   setWs(true,"Deribit WS live");
+  }
+ };
+ sock.onclose=()=>{setWs(false,"WS reconnecting…");setTimeout(connect,Math.min(30000,1000*2**retry++))};
  sock.onerror=()=>sock.close();
 }
 connect();

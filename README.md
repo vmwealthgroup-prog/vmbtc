@@ -5,7 +5,7 @@
 The backend refuses to start unless `PAPER_MODE=true` and `LIVE_TRADING_ENABLED=false`. There is no authenticated exchange client, no API-key handling, and no live order-submission route.
 
 ## Market data
-Read-only public ticker data for Deribit `BTC-PERPETUAL` is used as a perpetual-market reference. The endpoint is unauthenticated and does not require the user's derivatives account to be enabled. Public market data access does not grant permission to trade.
+Read-only public market data for Deribit `BTC-PERPETUAL` powers both the backend ticker and the dashboard WebSocket feed. Public REST and WebSocket market-data subscriptions require no API key and do not require the user's derivatives account to be enabled. The public feed is subject to Deribit's rate limits and availability; it is not an execution connection and does not grant permission to trade.
 
 ## Paper engine
 - SQLite persistence for simulated positions, fills and audit events.
