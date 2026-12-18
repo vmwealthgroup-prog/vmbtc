@@ -87,10 +87,13 @@ class StrategyRunner:
             look=data[-16:-1]
             if len(look)<15:return
             move=c["close"]-look[0]["close"]
-            if move<=-1.5*c["atr"] and c["close"]<c["sma20"] and c["sma20"]-c["close"]>=.75*c["atr"]:
+            lower_structure=all(data[j]["high"]<data[j-1]["high"] and data[j]["low"]<data[j-1]["low"] for j in range(len(data)-9,len(data)))
+            higher_structure=all(data[j]["high"]>data[j-1]["high"] and data[j]["low"]>data[j-1]["low"] for j in range(len(data)-9,len(data)))
+            separated=abs(c["sma20"]-c["sma200"])>=.25*c["atr"]
+            if (move<=-1.5*c["atr"] or lower_structure) and separated and c["close"]<c["sma20"] and c["sma20"]-c["close"]>=.75*c["atr"]:
                 state={"phase":"WAIT_RECLAIM","direction":"LONG","swing":min(x["low"] for x in data[-16:])}
                 self._event(c["ts"],"LONG","DECLINE_SETUP",{"atr":c["atr"]})
-            elif move>=1.5*c["atr"] and c["close"]>c["sma20"] and c["close"]-c["sma20"]>=.75*c["atr"]:
+            elif (move>=1.5*c["atr"] or higher_structure) and separated and c["close"]>c["sma20"] and c["close"]-c["sma20"]>=.75*c["atr"]:
                 state={"phase":"WAIT_RECLAIM","direction":"SHORT","swing":max(x["high"] for x in data[-16:])}
                 self._event(c["ts"],"SHORT","RALLY_SETUP",{"atr":c["atr"]})
         elif phase=="WAIT_RECLAIM":
@@ -109,16 +112,20 @@ class StrategyRunner:
                 near=abs(c["low"]-c["sma20"])<=.15*c["atr"] and c["close"]>=c["sma20"]-.15*c["atr"]
                 higher=c["low"]>state.get("reclaim_low",c["low"])*.999
                 refs=[x for x in data[-4:-1] if x["close"]<x["open"] and x["open"]-x["close"]>=.5*x["atr"] and x["high"]-x["low"]>=.7*x["atr"]]
-                if near and higher and refs:
-                    ref=refs[-1]; state.update(phase="ARMED",trigger=ref["high"]+0.5,stop=state["halt_low"]-.1*c["atr"],atr=c["atr"],armed_ts=c["ts"])
+                cluster=[x for x in data[-4:-1] if x["close"]<x["open"] and x["open"]-x["close"]<.5*x["atr"] and x["high"]-x["low"]<.7*x["atr"]]
+                if near and higher and (refs or len(cluster)>=2):
+                    trigger=max(refs[-1]["high"] if refs else x["high"] for x in (refs[-1:] if refs else cluster[-3:]))+.5
+                    state.update(phase="ARMED",trigger=trigger,stop=state["halt_low"]-.1*c["atr"],atr=c["atr"],armed_ts=c["ts"])
                     self._event(c["ts"],direction,"ENTRY_ARMED",{"trigger":state["trigger"],"stop":state["stop"]})
             else:
                 state["halt_high"]=max(state.get("halt_high",c["high"]),c["high"])
                 near=abs(c["high"]-c["sma20"])<=.15*c["atr"] and c["close"]<=c["sma20"]+.15*c["atr"]
                 lower=c["high"]<state.get("reclaim_high",c["high"])*1.001
                 refs=[x for x in data[-4:-1] if x["close"]>x["open"] and x["close"]-x["open"]>=.5*x["atr"] and x["high"]-x["low"]>=.7*x["atr"]]
-                if near and lower and refs:
-                    ref=refs[-1]; state.update(phase="ARMED",trigger=ref["low"]-.5,stop=state["halt_high"]+.1*c["atr"],atr=c["atr"],armed_ts=c["ts"])
+                cluster=[x for x in data[-4:-1] if x["close"]>x["open"] and x["close"]-x["open"]<.5*x["atr"] and x["high"]-x["low"]<.7*x["atr"]]
+                if near and lower and (refs or len(cluster)>=2):
+                    trigger=min(refs[-1]["low"] if refs else x["low"] for x in (refs[-1:] if refs else cluster[-3:]))-.5
+                    state.update(phase="ARMED",trigger=trigger,stop=state["halt_high"]+.1*c["atr"],atr=c["atr"],armed_ts=c["ts"])
                     self._event(c["ts"],direction,"ENTRY_ARMED",{"trigger":state["trigger"],"stop":state["stop"]})
             if phase=="WAIT_HALT" and c["ts"]-state.get("reclaim_ts",c["ts"])>12*300000: state=self._reset()
         elif phase in ("IN_POSITION","MANAGE"):
