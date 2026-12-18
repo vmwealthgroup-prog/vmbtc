@@ -34,6 +34,7 @@ class StrategyRunner:
                  last_candle INTEGER, updated_at TEXT NOT NULL)""")
             db.execute("INSERT OR IGNORE INTO strategy_state VALUES(1, ?, 'false', NULL, ?)",
                        (json.dumps({"phase":"SCAN","direction":None}),datetime.now(timezone.utc).isoformat()))
+            db.execute("UPDATE strategy_state SET enabled='false' WHERE id=1")
             db.execute("""CREATE TABLE IF NOT EXISTS strategy_signals
                 (id INTEGER PRIMARY KEY AUTOINCREMENT, candle_ts INTEGER NOT NULL, direction TEXT NOT NULL,
                  event TEXT NOT NULL, details TEXT NOT NULL, created_at TEXT NOT NULL,
@@ -153,6 +154,11 @@ class StrategyRunner:
         if distance<=0 or distance/px>.03:
             self._event(int(tick.get("timestamp_ms") or time.time()*1000),direction,"ENTRY_BLOCKED_STOP_DISTANCE",{"distance":distance})
             self._save(self._reset());return
+        with sqlite3.connect(self.db_path) as db:
+            closes=db.execute("SELECT realized_pnl-fee FROM trades WHERE realized_pnl != 0 ORDER BY created_at DESC LIMIT 2").fetchall()
+        if len(closes)==2 and all(float(x[0])<0 for x in closes):
+            self._event(int(tick.get("timestamp_ms") or time.time()*1000),direction,"ENTRY_BLOCKED_TWO_LOSSES",{})
+            self._save(self._reset()); return
         status=self.engine.status(mid); equity=status["equity_usd"]
         risk_usd=max(0,equity*self.risk_fraction)
         notional=min(risk_usd*px/distance,self.max_notional,self.engine.config.max_position_notional_usd)
