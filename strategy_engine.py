@@ -28,6 +28,11 @@ class StrategyRunner:
         self.risk_fraction=min(max(float(risk_fraction),.001),.0075)
         self.spread_limit=spread_limit; self.max_atr_pct=max_atr_pct; self.max_notional=max_notional
         self.lock=asyncio.Lock()
+        # In-memory diagnostics: reset on process restart; trading state remains in SQLite.
+        self.poll_health={"last_attempt_at":None,"last_ticker_success_at":None,
+            "last_candle_fetch_at":None,"last_successful_poll_at":None,
+            "last_candle_timestamp_ms":None,"poll_count":0,"success_count":0,
+            "consecutive_failures":0,"last_error":None}
         with sqlite3.connect(self.db_path) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS strategy_state
                 (id INTEGER PRIMARY KEY CHECK(id=1), state TEXT NOT NULL, enabled TEXT NOT NULL,
@@ -63,13 +68,19 @@ class StrategyRunner:
         self._save(state,enabled=enabled)
         self._event(int(time.time()*1000),"NONE","AUTOMATION_ENABLED" if enabled else "AUTOMATION_DISABLED",{})
         return self.status()
+    def _health_time(self):
+        return datetime.now(timezone.utc).isoformat()
+    def _record_poll_failure(self,exc):
+        self.poll_health["consecutive_failures"]+=1
+        self.poll_health["last_error"]={"at":self._health_time(),"type":type(exc).__name__,"message":str(exc)[:500]}
     def status(self):
         state,enabled,last=self._load()
         with sqlite3.connect(self.db_path) as db:
             db.row_factory=sqlite3.Row
             rows=db.execute("SELECT * FROM strategy_signals ORDER BY id DESC LIMIT 30").fetchall()
         return {"enabled":enabled,"state":state,"last_completed_candle_ms":last,
-                "recent_signals":[dict(r) for r in rows],"mode":"PAPER"}
+                "recent_signals":[dict(r) for r in rows],"mode":"PAPER",
+                "poll_health":dict(self.poll_health)}
     def _reset(self):
         return {"phase":"SCAN","direction":None}
     def process_candle(self,candles:list[dict]):
@@ -192,16 +203,31 @@ class StrategyRunner:
         self._event(int(tick.get("timestamp_ms") or time.time()*1000),direction,"PAPER_ENTRY",{"price":px,"notional":notional,"stop":stop,"target":target})
     async def poll_once(self):
         async with self.lock:
-            tick=await get_perpetual_ticker(self.instrument)
-            candles=await get_completed_candles(self.instrument)
-            self.process_candle(candles)
-            self.on_quote(tick,candles)
+            health=self.poll_health
+            health["poll_count"]+=1
+            health["last_attempt_at"]=self._health_time()
+            try:
+                tick=await get_perpetual_ticker(self.instrument)
+                health["last_ticker_success_at"]=self._health_time()
+                candles=await get_completed_candles(self.instrument)
+                health["last_candle_fetch_at"]=self._health_time()
+                health["last_candle_timestamp_ms"]=candles[-1]["ts"] if candles else None
+                self.process_candle(candles)
+                self.on_quote(tick,candles)
+            except Exception as exc:
+                self._record_poll_failure(exc)
+                raise
+            health["success_count"]+=1
+            health["consecutive_failures"]=0
+            health["last_successful_poll_at"]=self._health_time()
+            health["last_error"]=None
     async def run(self):
         while True:
-            try: await self.poll_once()
-            except (MarketDataError, asyncio.CancelledError):
-                if isinstance(__import__('sys').exc_info()[1],asyncio.CancelledError): raise
+            try:
+                await self.poll_once()
+            except asyncio.CancelledError:
+                raise
             except Exception:
-                # A transient public-feed or persistence error must not enable orders.
+                # Failure details are exposed through status(). The next poll retries safely.
                 pass
             await asyncio.sleep(15)
