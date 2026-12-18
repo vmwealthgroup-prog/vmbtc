@@ -141,6 +141,10 @@ class StrategyRunner:
         mid=(bid+ask)/2
         if (ask-bid)/mid>self.spread_limit:return
         pos=self.engine.status(mid).get("position")
+        if not pos and state.get("phase") in ("IN_POSITION","MANAGE"):
+            self._event(int(tick.get("timestamp_ms") or time.time()*1000),state.get("direction"),"POSITION_CLOSED_EXTERNALLY",{})
+            self._save(self._reset())
+            return
         if pos:
             direction=pos["side"]; mark=bid if direction=="LONG" else ask
             stop=state.get("stop"); target=state.get("target"); partial=state.get("partial",False)
