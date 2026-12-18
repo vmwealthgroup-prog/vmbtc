@@ -1,27 +1,39 @@
 # VM BTC — Paper-Only BTC Perpetual Simulator
 
-**Current status: PAPER ONLY. Live execution is not implemented.**
+**Mode: PAPER ONLY. Live execution is not implemented and is hard-disabled.**
 
-The backend refuses to start unless `PAPER_MODE=true` and `LIVE_TRADING_ENABLED=false`. There is no authenticated exchange client, no API-key handling, and no live order-submission route.
+The backend refuses to start unless `PAPER_MODE=true` and `LIVE_TRADING_ENABLED=false`. It has no authenticated exchange client, API-key handling, private account stream or live order-submission route.
 
-## Market data
-Read-only public market data for Deribit `BTC-PERPETUAL` powers both the backend ticker and the dashboard WebSocket feed. Public REST and WebSocket market-data subscriptions require no API key and do not require the user's derivatives account to be enabled. The public feed is subject to Deribit's rate limits and availability; it is not an execution connection and does not grant permission to trade.
+## Market data and strategy
 
-## Paper engine
-- SQLite persistence for simulated positions, fills and audit events.
-- Starts paused; paper execution requires an explicit resume action.
-- Default paper equity: $1,000.
-- Maximum position notional: $100.
-- Maximum daily realized loss: $25.
-- Maximum leverage: 1x.
-- Simulated taker fee: 0.05%; slippage: 2 basis points.
-- Duplicate same-direction entries are blocked.
-- Opposite-side paper orders reduce or close an open position.
-- All order/risk checks run on the backend.
+- Read-only Deribit public market data for `BTC-PERPETUAL`.
+- UTC 5-minute OHLC candles are fetched through the public chart-data endpoint; incomplete candles are excluded and candle gaps/invalid OHLC are rejected.
+- SMA(20), SMA(200) and ATR(14) are calculated from completed candles.
+- 20 MA Halt LONG/SHORT state machine: extended move, reclaim/breakdown, SMA20 halt, stop-entry trigger and position management.
+- Entry triggers use subsequent public bid/ask quotes, not retrospective candle fills.
+- Spread and ATR-percentage gates; 0.50% default equity risk budget, 0.75% hard cap in code; maximum notional remains the configured $100 default and leverage remains capped at 1x.
+- 50% partial close at the nearer valid 2R / SMA200 target; remaining quantity uses a protective trail. Hard stop is quote-driven.
+- One position, no pyramiding or same-candle reversal. Two consecutive losing closes block new entries; daily loss and paper engine limits also apply.
+- SQLite stores strategy state, processed candle timestamp, signals, trades and audit events.
 
-These are engineering test defaults, not trading recommendations. The simulator currently does not model a full funding-payment ledger, maintenance margin, liquidation engine or historical strategy backtest. Strategy automation is intentionally not enabled; paper orders are manually triggered from the dashboard/API.
+## Safe startup and controls
+
+Both the paper engine and strategy start paused/disabled. Automation is not enabled by process startup or restart.
+
+1. Start the server.
+2. Resume the paper simulator: `POST /api/paper/resume`.
+3. Explicitly enable the strategy: `POST /api/strategy/enable`.
+4. Inspect `GET /api/strategy/status` and `GET /api/status`.
+5. Disable automation with `POST /api/strategy/disable`; pause the simulator with `POST /api/paper/pause`.
+
+The dashboard HTML/layout is not modified by this backend implementation. The strategy controls are currently API endpoints; dashboard control widgets have not been added.
+
+## Important limitations
+
+This is an initial paper automation implementation, not evidence of profitability or unattended-trading readiness. Funding rates are exposed by the public ticker but a timestamped funding-payment ledger is not yet implemented. There is no maintenance-margin/liquidation simulator, historical backtest/replay harness, exchange-grade execution model, or 30-day forward-paper validation. The 2R/SMA200 target and two-bar trail are approximations of the documented plan and require replay validation. Deribit public data availability/rate limits can pause signal processing; inspect audit/status after data gaps. Do not infer fills or funding settlement from mark price.
 
 ## Run locally
+
 ```bash
 python -m venv .venv
 # Windows Git Bash
@@ -32,12 +44,11 @@ python -m pip install -r requirements-dev.txt
 cp .env.example .env
 uvicorn server:app --host 127.0.0.1 --port 8080
 ```
-Open http://127.0.0.1:8080. API documentation: http://127.0.0.1:8080/docs.
+
+Open http://127.0.0.1:8080. API docs: http://127.0.0.1:8080/docs.
 
 ## Tests
+
 ```bash
 python -m pytest -q
 ```
-
-## Future live eligibility gate
-No live adapter may be added until Coinbase/Deribit derivatives eligibility and API access are confirmed for this account, and a separate code review and explicit authorization are completed. Never commit API keys, secrets, seed phrases or private keys.
