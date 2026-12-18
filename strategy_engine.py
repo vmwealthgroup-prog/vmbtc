@@ -6,6 +6,11 @@ from pathlib import Path
 from typing import Any
 from market_data import get_perpetual_ticker, get_completed_candles, MarketDataError
 
+CANDLE_INTERVAL_MS = 5 * 60 * 1000
+WAIT_RECLAIM_TIMEOUT_MS = 12 * CANDLE_INTERVAL_MS
+WAIT_HALT_TIMEOUT_MS = 12 * CANDLE_INTERVAL_MS
+ARMED_TIMEOUT_MS = 3 * CANDLE_INTERVAL_MS
+
 def indicators(candles: list[dict]) -> list[dict]:
     out=[]
     trs=[]
@@ -102,13 +107,16 @@ class StrategyRunner:
             higher_structure=all(data[j]["high"]>data[j-1]["high"] and data[j]["low"]>data[j-1]["low"] for j in range(len(data)-9,len(data)))
             separated=abs(c["sma20"]-c["sma200"])>=.25*c["atr"]
             if (move<=-1.5*c["atr"] or lower_structure) and separated and c["close"]<c["sma20"] and c["sma20"]-c["close"]>=.75*c["atr"]:
-                state={"phase":"WAIT_RECLAIM","direction":"LONG","swing":min(x["low"] for x in data[-16:])}
+                state={"phase":"WAIT_RECLAIM","direction":"LONG","swing":min(x["low"] for x in data[-16:]),"setup_ts":c["ts"]}
                 self._event(c["ts"],"LONG","DECLINE_SETUP",{"atr":c["atr"]})
             elif (move>=1.5*c["atr"] or higher_structure) and separated and c["close"]>c["sma20"] and c["close"]-c["sma20"]>=.75*c["atr"]:
-                state={"phase":"WAIT_RECLAIM","direction":"SHORT","swing":max(x["high"] for x in data[-16:])}
+                state={"phase":"WAIT_RECLAIM","direction":"SHORT","swing":max(x["high"] for x in data[-16:]),"setup_ts":c["ts"]}
                 self._event(c["ts"],"SHORT","RALLY_SETUP",{"atr":c["atr"]})
         elif phase=="WAIT_RECLAIM":
-            if direction=="LONG" and c["close"]>=c["sma20"]+.30*c["atr"]:
+            if c["ts"] - state.get("setup_ts", c["ts"]) > WAIT_RECLAIM_TIMEOUT_MS:
+                self._event(c["ts"],direction,"RECLAIM_SETUP_EXPIRED",{})
+                state=self._reset()
+            elif direction=="LONG" and c["close"]>=c["sma20"]+.30*c["atr"]:
                 state.update(phase="WAIT_HALT",reclaim_ts=c["ts"],reclaim_low=c["low"],halt_low=c["low"],halt_high=c["high"])
                 self._event(c["ts"],direction,"SMA20_RECLAIM",{})
             elif direction=="SHORT" and c["close"]<=c["sma20"]-.30*c["atr"]:
@@ -138,7 +146,13 @@ class StrategyRunner:
                     trigger=min(refs[-1]["low"] if refs else x["low"] for x in (refs[-1:] if refs else cluster[-3:]))-.5
                     state.update(phase="ARMED",trigger=trigger,stop=state["halt_high"]+.1*c["atr"],atr=c["atr"],armed_ts=c["ts"])
                     self._event(c["ts"],direction,"ENTRY_ARMED",{"trigger":state["trigger"],"stop":state["stop"]})
-            if phase=="WAIT_HALT" and c["ts"]-state.get("reclaim_ts",c["ts"])>12*300000: state=self._reset()
+            if phase=="WAIT_HALT" and c["ts"]-state.get("reclaim_ts",c["ts"])>WAIT_HALT_TIMEOUT_MS:
+                self._event(c["ts"],direction,"HALT_SETUP_EXPIRED",{})
+                state=self._reset()
+        elif phase=="ARMED":
+            if c["ts"] - state.get("armed_ts", c["ts"]) > ARMED_TIMEOUT_MS:
+                self._event(c["ts"],direction,"ARMED_SIGNAL_EXPIRED",{})
+                state=self._reset()
         elif phase in ("IN_POSITION","MANAGE"):
             pass
         self._save(state)
@@ -171,6 +185,11 @@ class StrategyRunner:
                 self._save(state)
             return
         if state.get("phase")!="ARMED": return
+        armed_ts=state.get("armed_ts")
+        if isinstance(armed_ts,(int,float)) and quote_ts-armed_ts>ARMED_TIMEOUT_MS:
+            self._event(int(quote_ts),state.get("direction"),"ARMED_SIGNAL_EXPIRED",{})
+            self._save(self._reset())
+            return
         direction=state["direction"]; trigger=state["trigger"]
         px=ask if direction=="LONG" else bid
         crossed=(px>=trigger if direction=="LONG" else px<=trigger)
