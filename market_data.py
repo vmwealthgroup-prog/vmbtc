@@ -26,7 +26,7 @@ async def get_perpetual_ticker(instrument: str = INSTRUMENT) -> dict:
     if not isinstance(last, (int, float)) or last <= 0:
         raise MarketDataError("ticker did not contain a valid last price")
     return {
-        "provider": "Deribit public market data (Coinbase derivatives infrastructure)",
+        "provider": "Deribit public market data",
         "instrument": instrument,
         "last_price": float(last),
         "mark_price": float(mark) if isinstance(mark, (int, float)) else None,

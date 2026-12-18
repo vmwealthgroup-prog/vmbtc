@@ -55,40 +55,40 @@ footer{display:flex;gap:16px;padding:6px 14px;background:var(--panel);border-top
 @media(max-width:1100px){.cols{grid-template-columns:1fr}.pn{border-right:0}.bot{grid-column:1}aside{display:none}}
 </style></head><body>
 <header>
- <div class="logo"><i>₿</i>BTCAuto</div><span class="m">× Kraken Paper</span>
- <div class="tk"><span style="color:var(--org)">●</span><div><small>BTC/USD Last</small><b class="r" id="btcP">—</b></div></div>
+ <div class="logo"><i>₿</i>BTCAuto</div><span class="m">× Deribit Paper</span>
+ <div class="tk"><span style="color:var(--org)">●</span><div><small>BTC-PERP Last</small><b class="r" id="btcP">—</b></div></div>
  <div class="tk"><div><small>24h Change</small><b class="g" id="btcC">—</b></div></div>
  <div class="tk"><div><small>24h Volume</small><b id="btcV">—</b></div></div>
  <div class="tk"><div><small>24h High</small><b id="btcH">—</b></div></div>
  <div class="sp"></div><span class="badge">PAPER MODE</span>
- <span class="m" id="ws" title="Kraken public WebSocket"><span class="dot" id="wsd" style="background:#ff4757"></span><span id="wst">WS connecting…</span></span>
+ <span class="m" id="ws" title="Deribit public WebSocket"><span class="dot" id="wsd" style="background:#ff4757"></span><span id="wst">WS connecting…</span></span>
  <span class="m" style="margin-left:10px"><span class="dot"></span>Engine <span id="eng">Idle</span></span>
 </header>
 <div class="main">
 <aside>
  <h6>WORKSPACE</h6>
- <a class="act">₿ BTC Agent <span class="tag o">Live</span></a><a>◎ Trade</a><a>▥ Markets</a><a>◉ Analytics</a>
- <h6>AUTOMATION</h6><a>⬡ Strategy</a><a>▤ Risk Guard</a><a>▣ Backtest</a>
- <h6>ACCOUNT</h6><a>▮ Portfolio</a><a>≡ History</a><a>◍ Settings</a>
- <div class="risk">Risk Score<div class="bar"><i id="riskBar" style="width:12%"></i></div><span style="float:right" id="riskTxt">12/100</span><br>Kill switch: <b class="g">ARMED ✓</b></div>
+ <a class="act" href="#pipeline">₿ BTC Agent <span class="tag o">Paper</span></a><a href="#trade-history">◎ Trade</a><a href="#signals">▥ Markets</a><a href="#executor-panel">◉ Analytics</a>
+ <h6>AUTOMATION</h6><a href="#pipeline">⬡ Strategy</a><a href="#executor-panel">▤ Risk Guard</a><a href="#signals">▣ Backtest</a>
+ <h6>ACCOUNT</h6><a href="#executor-panel">▮ Portfolio</a><a href="#trade-history">≡ History</a><a href="#executor-panel">◍ Settings</a>
+ <div class="risk">Risk Score<div class="bar"><i id="riskBar" style="width:12%"></i></div><span style="float:right" id="riskTxt">12/100</span><br>Live execution: <b class="g">DISABLED</b></div>
 </aside>
 <div class="cols">
- <div class="pn"><div class="tabs"><span class="on">Auto Trade Pipeline</span><span>Strategy Logic</span></div>
+ <div class="pn" id="pipeline"><div class="tabs"><span class="on" data-view="pipeline">Auto Trade Pipeline</span><span data-view="strategy">Strategy Logic</span></div>
   <div class="body">
-   <div class="hd"><span>btc-momentum-agent v1.0</span><span><button id="reset">Reset</button> <button class="p" id="run">▶ Run Once</button></span></div>
-   <div id="steps"></div>
+   <div class="hd"><span>btc-momentum-agent v1.0</span><span><button id="reset">Refresh</button> <button class="p" id="run">↻ Refresh Status</button></span></div>
+   <div id="steps"></div><div id="strategyInfo" hidden><div class="cfg"><span>Strategy status</span><b class="o">Not configured</b></div><p class="m">Automated strategy execution is disabled. No validated signal model is connected, so this dashboard will not generate random signals or place automatic orders.</p></div>
    <div class="hd" style="margin-top:14px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px">
-     <span><b>Auto Trade</b><br><small class="m">Scan every 10s · paper orders only</small></span>
-     <label class="switch"><input type="checkbox" id="auto"><span class="slider"></span></label>
+     <span><b>Auto Trade</b><br><small class="m">Automation disabled · manual paper orders only</small></span>
+     <label class="switch" title="Automation is not implemented"><input type="checkbox" id="auto" disabled><span class="slider"></span></label>
    </div>
   </div></div>
- <div class="pn"><div class="tabs"><span class="on">Live Signals</span><span>Order Book</span></div>
+ <div class="pn" id="signals"><div class="tabs"><span class="on" data-view="signals">Signals</span><span data-view="orderbook">Order Book</span></div>
   <div class="body">
    <div class="hd m" style="font-size:11px"><span>RSI · VWAP · EMA · volume</span><span id="clk"></span></div>
-   <table><thead><tr><th>SIGNAL</th><th>VALUE</th><th>STRENGTH</th><th>ACTION</th></tr></thead><tbody id="sig"></tbody></table>
+   <div id="signalView"><table><thead><tr><th>SIGNAL</th><th>VALUE</th><th>STRENGTH</th><th>ACTION</th></tr></thead><tbody id="sig"></tbody></table></div><div id="orderBookView" hidden><div class="cfg"><span class="m">Best bid</span><b id="bestBid">—</b></div><div class="cfg"><span class="m">Best ask</span><b id="bestAsk">—</b></div><p class="m">Public Deribit ticker quotes. Market data only.</p></div>
    <div class="cs">WATCHLIST</div><div id="wl"></div>
   </div></div>
- <div class="pn" style="border-right:0"><div class="tabs"><span class="on">Executor</span><span>Risk</span></div>
+ <div class="pn" id="executor-panel" style="border-right:0"><div class="tabs"><span class="on" data-view="executor">Executor</span><span data-view="risk">Risk</span></div>
   <div class="body">
    <div class="grid2">
     <div class="stat"><small>Session PnL</small><b class="g" id="pnl">+$0.00</b></div>
@@ -100,79 +100,77 @@ footer{display:flex;gap:16px;padding:6px 14px;background:var(--panel);border-top
    <div class="cfg"><span class="m">Position size</span><b>$100 <span class="m" style="font-weight:400">paper</span></b></div>
    <div class="cfg"><span class="m">Stop loss</span><b class="r">1.5%</b></div>
    <div class="cfg"><span class="m">Take profit</span><b class="g">2.5%</b></div>
-   <div class="cfg"><span class="m">Mode</span><b style="color:var(--blu)">Paper <span class="pill">SAFE</span></b></div>
+   <div class="cfg"><span class="m">Mode</span><b style="color:var(--blu)">Paper <span class="pill">SAFE</span></b></div><div class="cfg"><span class="m">Paper controls</span><span><button id="resumeEngine" class="p">Resume</button> <button id="pauseEngine">Pause</button></span></div><div class="cfg"><span class="m">Manual paper order ($100)</span><span><button id="buyPaper" class="p">Buy</button> <button id="sellPaper" class="danger">Sell / Short</button></span></div><div class="m" id="engineMessage" style="padding:4px 2px">Paper engine status loading…</div>
    <div class="cs">RISK PROFILE</div>
    <div class="cfg"><span class="m">RSI threshold</span><b>30 / 70</b></div>
    <div class="cfg"><span class="m">VWAP deviation</span><b>±0.5%</b></div>
    <div class="cfg"><span class="m">Volume confirm</span><b class="g">ON</b></div>
    <div class="cfg"><span class="m">Daily loss cap</span><b class="r">$25</b></div>
   </div></div>
- <div class="pn bot"><div class="tabs"><span class="on">Trade History</span><span>Open Orders</span><span>PnL Tracker</span><span class="o">Audit Log</span></div>
-  <div class="body"><table><thead><tr><th>TIME</th><th>PAIR</th><th>SIDE</th><th>PRICE</th><th>QTY</th><th>PNL</th><th>REASON</th><th style="text-align:right">STATUS</th></tr></thead><tbody id="th"></tbody></table></div></div>
+ <div class="pn bot" id="trade-history"><div class="tabs"><span class="on" data-view="history">Trade History</span><span data-view="openorders">Open Orders</span><span data-view="pnl">PnL Tracker</span><span data-view="audit" class="o">Audit Log</span></div>
+  <div class="body"><div id="historyView"><table><thead><tr><th>TIME</th><th>PAIR</th><th>SIDE</th><th>PRICE</th><th>QTY</th><th>PNL</th><th>REASON</th><th style="text-align:right">STATUS</th></tr></thead><tbody id="th"></tbody></table></div><div id="bottomAux" hidden class="m">Select a tab.</div></div></div>
 </div></div>
-<footer><span class="g">● Paper Engine Online</span><span class="o">BTC/USD <b class="g" id="fchg">—</b></span><span>Feed: Kraken public WS</span><span class="sp" style="flex:1"></span><span>No real funds at risk</span><span>Strategy <b class="o">Momentum</b></span><span>Latency <b class="g" id="lat">—</b></span></footer>
+<footer><span class="g">● Paper API <b id="apiStatus">Checking</b></span><span class="o">BTC/USD <b class="g" id="fchg">—</b></span><span>Feed: Deribit public WS</span><span class="sp" style="flex:1"></span><span>No real funds at risk</span><span>Strategy <b class="o">Momentum</b></span><span>Latency <b class="g" id="lat">—</b></span></footer>
 <script>
 const $=id=>document.getElementById(id);
-const steps=[["⛓","kraken-market-feed","Stream BTC/USD ticker from public WebSocket",1.8],["◈","indicator-engine","RSI(14) · VWAP deviation · EMA trend · volume",1.2],["⊕","signal-scorer","Score confluence and filter low-quality setups",1.6],["⬡","risk-guard","Position size · stop loss · daily loss cap",1.1],["⇅","paper-executor","Simulate BTC buy/sell and record PnL",1.4]];
+const steps=[["⛓","deribit-market-feed","Stream BTC-PERPETUAL ticker from Deribit public WebSocket",1.8],["◈","indicator-engine","RSI(14) · VWAP deviation · EMA trend · volume",1.2],["⊕","signal-scorer","Score confluence and filter low-quality setups",1.6],["⬡","risk-guard","Position size · stop loss · daily loss cap",1.1],["⇅","paper-executor","Simulate BTC buy/sell and record PnL",1.4]];
 let done=-1,running=false;
 function drawSteps(active){$("steps").innerHTML=steps.map((s,i)=>`<div class="step ${i==active?'run':''}"><div class="ic">${s[0]}</div><div class="t"><b>${s[1]}</b><small>${s[2]}</small></div><div class="st">${done>i?`<em>Done</em>${s[3]}s`:i==active?'<em style="background:#3a2415;color:var(--org)">Running</em>…':'<em style="background:#222c2f;color:var(--mut)">Idle</em>'}</div></div>`).join("")}
 drawSteps(-1);
-let sigs=[["RSI(14)",51.2,35,"HOLD","#8a9a9e"],["VWAP Dev",0.18,22,"HOLD","#8a9a9e"],["EMA Trend",0.34,58,"BUY","var(--grn)"],["MACD",0.08,48,"HOLD","#8a9a9e"],["Volume",1.24,62,"BUY","var(--grn)"],["BB Width",0.42,30,"HOLD","#8a9a9e"]];
+let sigs=[["Strategy", "—", 0, "HOLD", "#8a9a9e"]];
 function drawSig(){$("sig").innerHTML=sigs.map(s=>`<tr><td>${s[0]}</td><td class="${s[3]=='SELL'?'r':s[3]=='BUY'?'g':''}"><b>${(+s[1]).toFixed(2)}</b></td><td><div class="sb"><i style="width:${s[2]}%;background:${s[4]}"></i></div></td><td><span class="ac ${s[3]}">${s[3]}</span></td></tr>`).join("")}
 drawSig();
-let price=0,change=0,vol=0,high=0,lastPrice=null,trades=[],position=null;
-let wl=[["BTC/USD",0,0,"#ff9f1a"],["ETH/USD",0,0,"#5b8cff"],["SOL/USD",0,0,"#a855f7"]];
+let price=0,change=0,vol=0,high=0,lastPrice=null,trades=[],position=null,engineStatus=null;
+let wl=[["BTC-PERPETUAL",0,0,"#ff9f1a"]];
 function drawWl(){ $("wl").innerHTML=wl.map(w=>`<div class="wl"><span><s style="background:${w[3]}"></s>${w[0]}</span><span><b>${w[1]?w[1].toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b> <span class="${w[2]>=0?'g':'r'}">${w[1]?(w[2]>=0?'+':'')+w[2].toFixed(2)+'%':''}</span></span></div>`).join("")}
 drawWl();
 function fmt(v,d=2){return v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})}
 function drawTh(){
- $("th").innerHTML=trades.length?trades.map(t=>`<tr><td class="m">${t.time}</td><td><b>BTC/USD</b></td><td><span class="ac ${t.side}">${t.side}</span></td><td>${fmt(t.price)}</td><td>${(t.qty).toFixed(6)}</td><td class="${t.pnl>=0?'g':'r'}">${t.pnl>=0?'+':''}$${t.pnl.toFixed(2)}</td><td class="m">${t.reason}</td><td style="text-align:right"><span class="pill">PAPER</span></td></tr>`).join(""):`<tr><td colspan="8" class="m">No paper trades yet. Click Run Once or enable Auto Trade.</td></tr>`;
+ $("th").innerHTML=trades.length?trades.map(t=>`<tr><td class="m">${t.time}</td><td><b>BTC/USD</b></td><td><span class="ac ${t.side}">${t.side}</span></td><td>${fmt(t.price)}</td><td>${(t.qty).toFixed(6)}</td><td class="${t.pnl>=0?'g':'r'}">${t.pnl>=0?'+':''}$${t.pnl.toFixed(2)}</td><td class="m">${t.reason}</td><td style="text-align:right"><span class="pill">PAPER</span></td></tr>`).join(""):`<tr><td colspan="8" class="m">No paper trades recorded by the backend yet.</td></tr>`;
  const p=trades.reduce((a,t)=>a+t.pnl,0);$("pnl").textContent=(p>=0?"+":"-")+"$"+Math.abs(p).toFixed(2);$("pnl").className=p>=0?"g":"r";
  $("tc").textContent=trades.length;
  const wins=trades.filter(t=>t.pnl>0).length;$("wr").textContent=trades.length?Math.round(wins/trades.length*100)+"%":"—";
 }
 drawTh();
-function score(){
- const rsi=35+Math.random()*40, vwap=(Math.random()-.5)*1.2, volr=.7+Math.random()*.9, ema=(Math.random()-.45)*.8;
- sigs=[["RSI(14)",rsi,Math.min(100,Math.abs(rsi-50)*2),"HOLD","#8a9a9e"],["VWAP Dev",vwap,Math.min(100,Math.abs(vwap)*50),vwap<-.3?"BUY":vwap>.3?"SELL":"HOLD",vwap<-.3?"var(--grn)":vwap>.3?"var(--red)":"#8a9a9e"],["EMA Trend",ema,Math.min(100,Math.abs(ema)*80),ema>.15?"BUY":ema<-.15?"SELL":"HOLD",ema>.15?"var(--grn)":ema<-.15?"var(--red)":"#8a9a9e"],["Volume",volr,Math.min(100,volr*55),volr>1.1?"BUY":"HOLD",volr>1.1?"var(--grn)":"#8a9a9e"]];
- drawSig();
- let bull=sigs.filter(s=>s[3]=="BUY").length, bear=sigs.filter(s=>s[3]=="SELL").length;
- const action=bull>=2?"BUY":bear>=2?"SELL":"HOLD";
- const conf=Math.round(Math.min(92,45+bull*12+bear*12));
- $("riskTxt").textContent=(12+Math.round(Math.random()*8))+"/100";$("riskBar").style.width=(12+Math.round(Math.random()*8))+"%";
- return {action,conf};
+async function api(path,options){
+ const response=await fetch(path,Object.assign({headers:{"Content-Type":"application/json"}},options||{}));
+ const payload=await response.json().catch(()=>({detail:"Invalid server response"}));
+ if(!response.ok)throw new Error(payload.detail||("HTTP "+response.status));
+ return payload;
 }
-function execute(action){
- if(!price)return;
- if(position){
-  const pnl=(price-position.entry)*position.qty;
-  trades.unshift({time:new Date().toTimeString().slice(0,8),side:"SELL",price,qty:position.qty,pnl,reason:"Exit · signal flip"});
-  position=null;drawTh();
- }
- if(action==="BUY"){
-  const qty=100/price;
-  position={entry:price,qty,time:new Date().toTimeString().slice(0,8)};
-  trades.unshift({time:position.time,side:"BUY",price,qty,pnl:0,reason:"Momentum entry"});drawTh();
- }
+function showMessage(message,isError){$("engineMessage").textContent=message;$("engineMessage").className=isError?"r":"m";}
+function renderStatus(data){
+ engineStatus=data;position=data.position||null;
+ $("eng").textContent=data.paused?"Paused":"Resumed";$("eng").className=data.paused?"o":"g";
+ $("pnl").textContent=(data.realized_pnl_total_usd>=0?"+":"-")+"$"+Math.abs(data.realized_pnl_total_usd||0).toFixed(2);
+ $("tc").textContent=(data.recent_trades||[]).length;$("dd").textContent="—";$("wr").textContent="—";
+ showMessage(data.paused?"Paper engine paused":"Paper engine resumed · PAPER ONLY",false);$("apiStatus").textContent="Connected";
+ $("riskTxt").textContent="$"+Number(data.risk&&data.risk.max_daily_loss_usd||25).toFixed(0)+" daily loss cap";
 }
-$("run").onclick=async()=>{
- if(running)return;running=true;
- for(let i=0;i<steps.length;i++){drawSteps(i);done=i;await new Promise(r=>setTimeout(r,steps[i][3]*380))}
- done=steps.length;drawSteps(-1);
- const {action,conf}=score();
- if(action!=="HOLD") execute(action);
- running=false;
-};
-$("auto").onchange=e=>{
- $("eng").textContent=e.target.checked?"Running":"Idle";
- $("eng").className=e.target.checked?"g":"m";
- if(e.target.checked) $("run").click();
-};
-$("reset").onclick=()=>{trades=[];position=null;done=-1;drawSteps(-1);drawTh()};
-setInterval(()=>{$("clk").textContent=new Date().toISOString().slice(11,19)+" UTC"},1000);
-setInterval(()=>{if($("auto").checked&&!running)$("run").click()},10000);
+async function refreshAll(){
+ try{const results=await Promise.all([api("/api/status"),api("/api/paper/trades")]);const status=results[0],rows=results[1];
+ renderStatus(status);trades=rows.map(t=>({time:(t.created_at||"").replace("T"," ").slice(11,19),side:t.side,price:Number(t.price),qty:Number(t.qty),pnl:Number(t.realized_pnl||0)-Number(t.fee||0),reason:t.reason||"Paper fill"}));drawTh();
+ }catch(error){showMessage("Backend unavailable: "+error.message,true);$("apiStatus").textContent="Offline";}
+}
+async function engineAction(path){try{const data=await api(path,{method:"POST"});renderStatus(data);await refreshAll();}catch(error){showMessage(error.message,true);}}
+async function placePaperOrder(side){
+ if(!engineStatus||engineStatus.paused){showMessage("Resume the paper engine before placing an order.",true);return;}
+ if(!price){showMessage("Waiting for a valid Deribit BTC price.",true);return;}
+ try{const result=await api("/api/paper/orders",{method:"POST",body:JSON.stringify({side:side,notional_usd:100,reason:"Manual dashboard paper order"})});showMessage(side+" paper order filled · "+Number(result.qty).toFixed(6)+" BTC",false);await refreshAll();}catch(error){showMessage(error.message,true);}
+}
+$("run").onclick=refreshAll;$("reset").onclick=refreshAll;
+$("resumeEngine").onclick=()=>engineAction("/api/paper/resume");$("pauseEngine").onclick=()=>engineAction("/api/paper/pause");
+$("buyPaper").onclick=()=>placePaperOrder("BUY");$("sellPaper").onclick=()=>placePaperOrder("SELL");
+$("auto").checked=false;$("auto").onchange=()=>{$("auto").checked=false;showMessage("Automated strategy execution is disabled.",true);};
+setInterval(()=>{$("clk").textContent=new Date().toISOString().slice(11,19)+" UTC";},1000);setInterval(refreshAll,5000);
 function applyTick(d){
- price=d.last;change=d.change_pct;vol=d.volume;high=d.high;
+ const nextPrice=Number(d.last_price);
+ if(!Number.isFinite(nextPrice)||nextPrice<=0)return;
+ price=nextPrice;
+ const stats=d.stats||{};const bid=Number(d.best_bid_price),ask=Number(d.best_ask_price);$("bestBid").textContent=bid>0?fmt(bid,1):"—";$("bestAsk").textContent=ask>0?fmt(ask,1):"—";
+ change=Number.isFinite(Number(stats.price_change))?Number(stats.price_change):0;
+ vol=Number.isFinite(Number(stats.volume))?Number(stats.volume):0;
+ high=Number.isFinite(Number(stats.high))?Number(stats.high):price;
  const up=lastPrice===null||price>=lastPrice;lastPrice=price;
  $("btcP").textContent=fmt(price,1);$("btcP").className=up?"g":"r";
  $("btcC").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";$("btcC").className=change>=0?"g":"r";
@@ -180,27 +178,44 @@ function applyTick(d){
  $("btcH").textContent=fmt(high,1);
  $("fchg").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";
  wl[0][1]=price;wl[0][2]=change;drawWl();
- if(position){
-  const move=(price-position.entry)/position.entry*100;
-  if(move<=-1.5||move>=2.5) execute("SELL");
- }
+ // Market-data ticks update the display only; they never submit orders.
 }
-let sock,retry=0,hb;
+let sock,retry=0;
 function setWs(ok,t){$("wsd").style.background=ok?"var(--grn)":"var(--red)";$("wst").textContent=t}
 function connect(){
- sock=new WebSocket("wss://ws.kraken.com/v2");
- sock.onopen=()=>{retry=0;setWs(true,"Kraken WS live");
-  sock.send(JSON.stringify({method:"subscribe",params:{channel:"ticker",symbol:["BTC/USD","ETH/USD","SOL/USD"],event_trigger:"trades",snapshot:true}}));
-  hb=setInterval(()=>sock.readyState===1&&sock.send(JSON.stringify({method:"ping"})),30000)};
- sock.onmessage=e=>{const m=JSON.parse(e.data);
-  if(m.channel==="ticker"&&m.data)m.data.forEach(d=>{
-   if(d.symbol==="BTC/USD"){applyTick(d);$("lat").textContent=Math.round(8+Math.random()*18)+"ms"}
-   const idx=d.symbol==="ETH/USD"?1:d.symbol==="SOL/USD"?2:-1;
-   if(idx>0){wl[idx][1]=d.last;wl[idx][2]=d.change_pct;drawWl()}
-  });
+ sock=new WebSocket("wss://www.deribit.com/ws/api/v2");
+ sock.onopen=()=>{
+  retry=0;
+  setWs(true,"Deribit WS connected");
+  sock.send(JSON.stringify({
+   jsonrpc:"2.0",id:1,method:"public/subscribe",
+   params:{channels:["ticker.BTC-PERPETUAL.100ms"]}
+  }));
  };
- sock.onclose=()=>{clearInterval(hb);setWs(false,"WS reconnecting…");setTimeout(connect,Math.min(30000,1000*2**retry++))};
+ sock.onmessage=e=>{
+  let m;
+  try{m=JSON.parse(e.data)}catch(_){return}
+  if(m.error){setWs(false,"Deribit feed error");return}
+  if(m.method==="subscription"&&m.params&&m.params.channel==="ticker.BTC-PERPETUAL.100ms"&&m.params.data){
+   const tick=m.params.data;
+   applyTick(tick);
+   if(Number.isFinite(tick.timestamp))$("lat").textContent=Math.max(0,Date.now()-tick.timestamp)+"ms";
+   setWs(true,"Deribit WS live");
+  }
+ };
+ sock.onclose=()=>{setWs(false,"WS reconnecting…");setTimeout(connect,Math.min(30000,1000*2**retry++))};
  sock.onerror=()=>sock.close();
 }
 connect();
+// In-page navigation keeps the original dashboard layout.
+document.querySelectorAll("aside a[href^='#']").forEach(link=>link.addEventListener("click",event=>{event.preventDefault();document.querySelectorAll("aside a").forEach(a=>a.classList.remove("act"));link.classList.add("act");const target=document.querySelector(link.getAttribute("href"));if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}));
+// Tabs switch the existing dashboard panels without changing the page layout.
+document.querySelectorAll(".tabs").forEach((group,index)=>group.querySelectorAll("span").forEach(tab=>tab.addEventListener("click",async()=>{
+ group.querySelectorAll("span").forEach(item=>item.classList.remove("on"));tab.classList.add("on");const view=tab.dataset.view;
+ if(index===0){$("steps").hidden=view==="strategy";$("strategyInfo").hidden=view!=="strategy";}
+ if(index===1){$("signalView").hidden=view==="orderbook";$("orderBookView").hidden=view!=="orderbook";}
+ if(index===3){$("historyView").hidden=view!=="history";$("bottomAux").hidden=view==="history";if(view==="openorders")$("bottomAux").textContent="No pending orders: paper fills are immediate in this simulator.";if(view==="pnl")$("bottomAux").textContent="Realized PnL: "+$("pnl").textContent;if(view==="audit"){try{const rows=await api("/api/audit?limit=50");$("bottomAux").innerHTML=rows.map(row=>"<div class='cfg'><span>"+row.created_at+"</span><b>"+row.event+"</b></div>").join("")||"No audit events yet.";}catch(error){$("bottomAux").textContent=error.message;}}}
+ if(index===2&&view==="risk")showMessage("Backend-enforced limits: $100 max position · $25 daily realized loss · 1x leverage.",false);
+})));
+refreshAll();
 </script></body></html>
