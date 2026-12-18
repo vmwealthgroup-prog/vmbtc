@@ -76,7 +76,7 @@ footer{display:flex;gap:16px;padding:6px 14px;background:var(--panel);border-top
  <div class="pn" id="pipeline"><div class="tabs"><span class="on" data-view="pipeline">Auto Trade Pipeline</span><span data-view="strategy">Strategy Logic</span></div>
   <div class="body">
    <div class="hd"><span>btc-momentum-agent v1.0</span><span><button id="reset">Refresh</button> <button class="p" id="run">↻ Refresh Status</button></span></div>
-   <div id="steps"></div><div id="strategyInfo" hidden><div class="cfg"><span>Strategy status</span><b class="o">Not configured</b></div><p class="m">Automated strategy execution is disabled. No validated signal model is connected, so this dashboard will not generate random signals or place automatic orders.</p></div>
+   <div id="steps"></div><div id="strategyInfo" hidden><div class="cfg"><span>Strategy</span><b>20 MA Halt · BTC-PERPETUAL · 5m</b></div><div class="cfg"><span>Automation</span><b id="strategyEnabled" class="o">Disabled</b></div><div class="cfg"><span>State</span><b id="strategyPhase">SCAN</b></div><div class="cfg"><span>Direction</span><b id="strategyDirection">—</b></div><div class="cfg"><span>Last completed candle</span><b id="strategyCandle">—</b></div><div class="cfg"><span>Polling</span><b id="strategyPolling">Waiting</b></div><div class="cfg"><span>Paper strategy controls</span><span><button id="enableStrategy" class="p">Enable</button> <button id="disableStrategy" class="danger">Disable</button></span></div><p class="m" id="strategyMessage">Paper engine must be resumed before enabling the strategy. Live execution remains disabled.</p><div class="cs">RECENT STRATEGY EVENTS</div><div id="strategyEvents" class="m">No strategy events yet.</div></div>
    <div class="hd" style="margin-top:14px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px">
      <span><b>Auto Trade</b><br><small class="m">Automation disabled · manual paper orders only</small></span>
      <label class="switch" title="Automation is not implemented"><input type="checkbox" id="auto" disabled><span class="slider"></span></label>
@@ -117,8 +117,8 @@ const steps=[["⛓","deribit-market-feed","Stream BTC-PERPETUAL ticker from Deri
 let done=-1,running=false;
 function drawSteps(active){$("steps").innerHTML=steps.map((s,i)=>`<div class="step ${i==active?'run':''}"><div class="ic">${s[0]}</div><div class="t"><b>${s[1]}</b><small>${s[2]}</small></div><div class="st">${done>i?`<em>Done</em>${s[3]}s`:i==active?'<em style="background:#3a2415;color:var(--org)">Running</em>…':'<em style="background:#222c2f;color:var(--mut)">Idle</em>'}</div></div>`).join("")}
 drawSteps(-1);
-let sigs=[["Strategy", "—", 0, "HOLD", "#8a9a9e"]];
-function drawSig(){$("sig").innerHTML=sigs.map(s=>`<tr><td>${s[0]}</td><td class="${s[3]=='SELL'?'r':s[3]=='BUY'?'g':''}"><b>${(+s[1]).toFixed(2)}</b></td><td><div class="sb"><i style="width:${s[2]}%;background:${s[4]}"></i></div></td><td><span class="ac ${s[3]}">${s[3]}</span></td></tr>`).join("")}
+let sigs=[["20 MA Halt", "SCAN", 0, "HOLD", "#8a9a9e"]];
+function drawSig(){$("sig").innerHTML=sigs.map(s=>`<tr><td>${s[0]}</td><td><b>${s[1]}</b></td><td><div class="sb"><i style="width:${s[2]}%;background:${s[4]}"></i></div></td><td><span class="ac ${s[3]}">${s[3]}</span></td></tr>`).join("")}
 drawSig();
 let price=0,change=0,vol=0,high=0,lastPrice=null,trades=[],position=null,engineStatus=null;
 let wl=[["BTC-PERPETUAL",0,0,"#ff9f1a"]];
@@ -147,9 +147,23 @@ function renderStatus(data){
  showMessage(data.paused?"Paper engine paused":"Paper engine resumed · PAPER ONLY",false);$("apiStatus").textContent="Connected";
  $("riskTxt").textContent="$"+Number(data.risk&&data.risk.max_daily_loss_usd||25).toFixed(0)+" daily loss cap";
 }
+function renderStrategy(data){
+ const state=data.state||{};const phase=state.phase||"SCAN";const enabled=!!data.enabled;const health=data.poll_health||{};
+ $("strategyEnabled").textContent=enabled?"ENABLED":"DISABLED";$("strategyEnabled").className=enabled?"g":"o";
+ $("strategyPhase").textContent=phase;$("strategyDirection").textContent=state.direction||"—";
+ $("strategyCandle").textContent=data.last_completed_candle_ms?new Date(data.last_completed_candle_ms).toLocaleString():"—";
+ $("strategyPolling").textContent=health.last_error?"Error: "+(health.last_error.message||"poll failed"):((health.consecutive_failures||0)===0&&health.success_count>0?"Healthy · "+health.success_count+" polls":"Waiting for first successful poll");
+ $("strategyMessage").textContent=enabled?"20 MA Halt strategy enabled in PAPER mode. No live orders are possible.": "Strategy disabled. Resume the paper engine, then explicitly press Enable to start strategy evaluation.";
+ const events=data.recent_signals||[];$("strategyEvents").innerHTML=events.length?events.slice(0,8).map(e=>`<div class="cfg"><span>${String(e.created_at||"").replace("T"," ").slice(0,19)} · ${e.direction||"NONE"}</span><b>${e.event}</b></div>`).join(""):"No strategy events yet.";
+ const label=enabled?"ACTIVE":phase;const action=phase==="ARMED"?"HOLD":phase==="IN_POSITION"||phase==="MANAGE"?"HOLD":phase==="WAIT_RECLAIM"||phase==="WAIT_HALT"?"HOLD":"HOLD";
+ sigs=[["20 MA Halt",label,enabled?100:0,action,enabled?"#19d17a":"#8a9a9e"]];drawSig();
+ const names=["deribit-market-feed","completed-5m-candles","20ma-halt-state-machine","risk-guard","paper-executor"];
+ const descriptions=["Deribit BTC-PERPETUAL public ticker","SMA20 · SMA200 · ATR14 · completed candles","SCAN · WAIT_RECLAIM · WAIT_HALT · ARMED","Risk sizing · spread filter · daily loss guard","Paper-only fills · no live execution"];
+ $("steps").innerHTML=names.map((name,i)=>`<div class="step ${i===2&&enabled? "run":""}"><div class="ic">${["⛓","◈","⊕","⬡","⇅"][i]}</div><div class="t"><b>${name}</b><small>${descriptions[i]}</small></div><div class="st"><em style="background:${i===2&&enabled?"#0d3b2a":"#222c2f"};color:${i===2&&enabled?"var(--grn)":"var(--mut)"}">${i===2?phase:(i===0&&health.last_ticker_success_at?"Connected":i===1&&health.last_candle_fetch_at?"Updated":i===3?"Guarded":"Paper only")}</em></div></div>`).join("");
+}
 async function refreshAll(){
- try{const results=await Promise.all([api("/api/status"),api("/api/paper/trades")]);const status=results[0],rows=results[1];
- renderStatus(status);trades=rows.map(t=>({time:(t.created_at||"").replace("T"," ").slice(11,19),side:t.side,price:Number(t.price),qty:Number(t.qty),pnl:Number(t.realized_pnl||0)-Number(t.fee||0),reason:t.reason||"Paper fill"}));drawTh();
+ try{const results=await Promise.all([api("/api/status"),api("/api/paper/trades"),api("/api/strategy/status")]);const status=results[0],rows=results[1];
+ renderStatus(status);renderStrategy(results[2]);trades=rows.map(t=>({time:(t.created_at||"").replace("T"," ").slice(11,19),side:t.side,price:Number(t.price),qty:Number(t.qty),pnl:Number(t.realized_pnl||0)-Number(t.fee||0),reason:t.reason||"Paper fill"}));drawTh();
  }catch(error){showMessage("Backend unavailable: "+error.message,true);$("apiStatus").textContent="Offline";}
 }
 async function engineAction(path){try{const data=await api(path,{method:"POST"});renderStatus(data);await refreshAll();}catch(error){showMessage(error.message,true);}}
@@ -160,6 +174,8 @@ async function placePaperOrder(side){
 }
 $("run").onclick=refreshAll;$("reset").onclick=refreshAll;
 $("resumeEngine").onclick=()=>engineAction("/api/paper/resume");$("pauseEngine").onclick=()=>engineAction("/api/paper/pause");
+async function strategyAction(path){try{await api(path,{method:"POST"});await refreshAll();}catch(error){$("strategyMessage").textContent=error.message;$("strategyMessage").className="r";}}
+$("enableStrategy").onclick=()=>strategyAction("/api/strategy/enable");$("disableStrategy").onclick=()=>strategyAction("/api/strategy/disable");
 $("buyPaper").onclick=()=>placePaperOrder("BUY");$("sellPaper").onclick=()=>placePaperOrder("SELL");
 $("auto").checked=false;$("auto").onchange=()=>{$("auto").checked=false;showMessage("Automated strategy execution is disabled.",true);};
 setInterval(()=>{$("clk").textContent=new Date().toISOString().slice(11,19)+" UTC";},1000);setInterval(refreshAll,5000);
@@ -207,8 +223,9 @@ function connect(){
  sock.onerror=()=>sock.close();
 }
 connect();
-// In-page navigation keeps the original dashboard layout.
-document.querySelectorAll("aside a[href^='#']").forEach(link=>link.addEventListener("click",event=>{event.preventDefault();document.querySelectorAll("aside a").forEach(a=>a.classList.remove("act"));link.classList.add("act");const target=document.querySelector(link.getAttribute("href"));if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}));
+// Sidebar navigation selects the relevant existing panel tab; it does not scroll the fixed dashboard.
+function activatePanelTab(panelId,view){const panel=$(panelId);if(!panel)return;const tabs=panel.querySelectorAll(".tabs span");const tab=[...tabs].find(x=>x.dataset.view===view);if(tab)tab.click();}
+document.querySelectorAll("aside a[href^='#']").forEach(link=>link.addEventListener("click",event=>{event.preventDefault();document.querySelectorAll("aside a").forEach(a=>a.classList.remove("act"));link.classList.add("act");const label=link.textContent.trim();if(label.includes("Strategy")){activatePanelTab("pipeline","strategy");}else if(label.includes("BTC Agent")){activatePanelTab("pipeline","pipeline");}else if(label.includes("Trade")||label.includes("History")){activatePanelTab("trade-history","history");}else if(label.includes("Markets")){activatePanelTab("signals","signals");}else if(label.includes("Backtest")){activatePanelTab("signals","signals");$("engineMessage").textContent="Historical backtesting is not implemented yet; this panel shows live strategy state only.";}else if(label.includes("Risk Guard")){activatePanelTab("executor-panel","risk");}else if(label.includes("Analytics")||label.includes("Portfolio")||label.includes("Settings")){activatePanelTab("executor-panel","executor");if(label.includes("Settings"))showMessage("Settings are read-only in this paper dashboard.",false);}}));
 // Tabs switch the existing dashboard panels without changing the page layout.
 document.querySelectorAll(".tabs").forEach((group,index)=>group.querySelectorAll("span").forEach(tab=>tab.addEventListener("click",async()=>{
  group.querySelectorAll("span").forEach(item=>item.classList.remove("on"));tab.classList.add("on");const view=tab.dataset.view;
