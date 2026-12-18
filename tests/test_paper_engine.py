@@ -67,3 +67,13 @@ def test_audit_log_records_paper_fills(tmp_path):
     engine.submit_paper_order("BUY", 50, 50000)
     events = [row["event"] for row in engine.audit_log()]
     assert "PAPER_ORDER_FILLED" in events
+
+def test_partial_close_preserves_remaining_position_and_books_fees(tmp_path):
+    engine = make_engine(tmp_path)
+    engine.set_paused(False)
+    engine.submit_paper_order("BUY", 100, 50000)
+    result = engine.close_paper_fraction(0.5, 51000, "partial target")
+    assert result["status"] == "filled"
+    assert result["remaining_qty"] == pytest.approx(0.001)
+    assert engine.status()["position"]["qty"] == pytest.approx(0.001)
+    assert result["realized_pnl_usd"] == pytest.approx(1.0)
