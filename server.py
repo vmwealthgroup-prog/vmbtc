@@ -97,6 +97,12 @@ async def audit(limit:int=100): return engine.audit_log(limit)
 @app.get("/api/strategy/status")
 async def strategy_status(): return strategy.status()
 
+@app.get("/api/strategy/health")
+async def strategy_health():
+    """Expose public-feed polling diagnostics; contains no credentials or private data."""
+    return {"mode":"PAPER","live_trading_enabled":False,
+            "enabled":strategy.status()["enabled"],"poll_health":strategy.status()["poll_health"]}
+
 @app.post("/api/strategy/enable")
 async def strategy_enable():
     if engine.status()["paused"]:
