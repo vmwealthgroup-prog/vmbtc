@@ -70,7 +70,7 @@ footer{display:flex;gap:16px;padding:6px 14px;background:var(--panel);border-top
  <a class="act" href="#pipeline">₿ BTC Agent <span class="tag o">Paper</span></a><a href="#trade-history">◎ Trade</a><a href="#signals">▥ Markets</a><a href="#executor-panel">◉ Analytics</a>
  <h6>AUTOMATION</h6><a href="#pipeline">⬡ Strategy</a><a href="#executor-panel">▤ Risk Guard</a><a href="#signals">▣ Backtest</a>
  <h6>ACCOUNT</h6><a href="#executor-panel">▮ Portfolio</a><a href="#trade-history">≡ History</a><a href="#executor-panel">◍ Settings</a>
- <div class="risk">Risk Score<div class="bar"><i id="riskBar" style="width:12%"></i></div><span style="float:right" id="riskTxt">12/100</span><br>Kill switch: <b class="g">ARMED ✓</b></div>
+ <div class="risk">Risk Score<div class="bar"><i id="riskBar" style="width:12%"></i></div><span style="float:right" id="riskTxt">12/100</span><br>Live execution: <b class="g">DISABLED</b></div>
 </aside>
 <div class="cols">
  <div class="pn" id="pipeline"><div class="tabs"><span class="on" data-view="pipeline">Auto Trade Pipeline</span><span data-view="strategy">Strategy Logic</span></div>
@@ -100,7 +100,7 @@ footer{display:flex;gap:16px;padding:6px 14px;background:var(--panel);border-top
    <div class="cfg"><span class="m">Position size</span><b>$100 <span class="m" style="font-weight:400">paper</span></b></div>
    <div class="cfg"><span class="m">Stop loss</span><b class="r">1.5%</b></div>
    <div class="cfg"><span class="m">Take profit</span><b class="g">2.5%</b></div>
-   <div class="cfg"><span class="m">Mode</span><b style="color:var(--blu)">Paper <span class="pill">SAFE</span></b></div><div class="cfg"><span class="m">Paper controls</span><span><button id="resumeEngine" class="p">Resume</button> <button id="pauseEngine">Pause</button></span></div><div class="cfg"><span class="m">Manual paper order ($100)</span><span><button id="buyPaper" class="p">Buy</button> <button id="sellPaper" class="danger">Sell</button></span></div><div class="m" id="engineMessage" style="padding:4px 2px">Paper engine status loading…</div>
+   <div class="cfg"><span class="m">Mode</span><b style="color:var(--blu)">Paper <span class="pill">SAFE</span></b></div><div class="cfg"><span class="m">Paper controls</span><span><button id="resumeEngine" class="p">Resume</button> <button id="pauseEngine">Pause</button></span></div><div class="cfg"><span class="m">Manual paper order ($100)</span><span><button id="buyPaper" class="p">Buy</button> <button id="sellPaper" class="danger">Sell / Short</button></span></div><div class="m" id="engineMessage" style="padding:4px 2px">Paper engine status loading…</div>
    <div class="cs">RISK PROFILE</div>
    <div class="cfg"><span class="m">RSI threshold</span><b>30 / 70</b></div>
    <div class="cfg"><span class="m">VWAP deviation</span><b>±0.5%</b></div>
@@ -110,7 +110,7 @@ footer{display:flex;gap:16px;padding:6px 14px;background:var(--panel);border-top
  <div class="pn bot" id="trade-history"><div class="tabs"><span class="on" data-view="history">Trade History</span><span data-view="openorders">Open Orders</span><span data-view="pnl">PnL Tracker</span><span data-view="audit" class="o">Audit Log</span></div>
   <div class="body"><div id="historyView"><table><thead><tr><th>TIME</th><th>PAIR</th><th>SIDE</th><th>PRICE</th><th>QTY</th><th>PNL</th><th>REASON</th><th style="text-align:right">STATUS</th></tr></thead><tbody id="th"></tbody></table></div><div id="bottomAux" hidden class="m">Select a tab.</div></div></div>
 </div></div>
-<footer><span class="g">● Paper Engine Online</span><span class="o">BTC/USD <b class="g" id="fchg">—</b></span><span>Feed: Deribit public WS</span><span class="sp" style="flex:1"></span><span>No real funds at risk</span><span>Strategy <b class="o">Momentum</b></span><span>Latency <b class="g" id="lat">—</b></span></footer>
+<footer><span class="g">● Paper API <b id="apiStatus">Checking</b></span><span class="o">BTC/USD <b class="g" id="fchg">—</b></span><span>Feed: Deribit public WS</span><span class="sp" style="flex:1"></span><span>No real funds at risk</span><span>Strategy <b class="o">Momentum</b></span><span>Latency <b class="g" id="lat">—</b></span></footer>
 <script>
 const $=id=>document.getElementById(id);
 const steps=[["⛓","deribit-market-feed","Stream BTC-PERPETUAL ticker from Deribit public WebSocket",1.8],["◈","indicator-engine","RSI(14) · VWAP deviation · EMA trend · volume",1.2],["⊕","signal-scorer","Score confluence and filter low-quality setups",1.6],["⬡","risk-guard","Position size · stop loss · daily loss cap",1.1],["⇅","paper-executor","Simulate BTC buy/sell and record PnL",1.4]];
@@ -126,7 +126,7 @@ function drawWl(){ $("wl").innerHTML=wl.map(w=>`<div class="wl"><span><s style="
 drawWl();
 function fmt(v,d=2){return v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})}
 function drawTh(){
- $("th").innerHTML=trades.length?trades.map(t=>`<tr><td class="m">${t.time}</td><td><b>BTC/USD</b></td><td><span class="ac ${t.side}">${t.side}</span></td><td>${fmt(t.price)}</td><td>${(t.qty).toFixed(6)}</td><td class="${t.pnl>=0?'g':'r'}">${t.pnl>=0?'+':''}$${t.pnl.toFixed(2)}</td><td class="m">${t.reason}</td><td style="text-align:right"><span class="pill">PAPER</span></td></tr>`).join(""):`<tr><td colspan="8" class="m">No paper trades yet. Click Run Once or enable Auto Trade.</td></tr>`;
+ $("th").innerHTML=trades.length?trades.map(t=>`<tr><td class="m">${t.time}</td><td><b>BTC/USD</b></td><td><span class="ac ${t.side}">${t.side}</span></td><td>${fmt(t.price)}</td><td>${(t.qty).toFixed(6)}</td><td class="${t.pnl>=0?'g':'r'}">${t.pnl>=0?'+':''}$${t.pnl.toFixed(2)}</td><td class="m">${t.reason}</td><td style="text-align:right"><span class="pill">PAPER</span></td></tr>`).join(""):`<tr><td colspan="8" class="m">No paper trades recorded by the backend yet.</td></tr>`;
  const p=trades.reduce((a,t)=>a+t.pnl,0);$("pnl").textContent=(p>=0?"+":"-")+"$"+Math.abs(p).toFixed(2);$("pnl").className=p>=0?"g":"r";
  $("tc").textContent=trades.length;
  const wins=trades.filter(t=>t.pnl>0).length;$("wr").textContent=trades.length?Math.round(wins/trades.length*100)+"%":"—";
@@ -144,13 +144,13 @@ function renderStatus(data){
  $("eng").textContent=data.paused?"Paused":"Resumed";$("eng").className=data.paused?"o":"g";
  $("pnl").textContent=(data.realized_pnl_total_usd>=0?"+":"-")+"$"+Math.abs(data.realized_pnl_total_usd||0).toFixed(2);
  $("tc").textContent=(data.recent_trades||[]).length;$("dd").textContent="—";$("wr").textContent="—";
- showMessage(data.paused?"Paper engine paused":"Paper engine resumed · PAPER ONLY",false);
+ showMessage(data.paused?"Paper engine paused":"Paper engine resumed · PAPER ONLY",false);$("apiStatus").textContent="Connected";
  $("riskTxt").textContent="$"+Number(data.risk&&data.risk.max_daily_loss_usd||25).toFixed(0)+" daily loss cap";
 }
 async function refreshAll(){
  try{const results=await Promise.all([api("/api/status"),api("/api/paper/trades")]);const status=results[0],rows=results[1];
  renderStatus(status);trades=rows.map(t=>({time:(t.created_at||"").replace("T"," ").slice(11,19),side:t.side,price:Number(t.price),qty:Number(t.qty),pnl:Number(t.realized_pnl||0)-Number(t.fee||0),reason:t.reason||"Paper fill"}));drawTh();
- }catch(error){showMessage("Backend unavailable: "+error.message,true);}
+ }catch(error){showMessage("Backend unavailable: "+error.message,true);$("apiStatus").textContent="Offline";}
 }
 async function engineAction(path){try{const data=await api(path,{method:"POST"});renderStatus(data);await refreshAll();}catch(error){showMessage(error.message,true);}}
 async function placePaperOrder(side){
