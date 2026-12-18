@@ -39,6 +39,11 @@ class StrategyRunner:
                 (id INTEGER PRIMARY KEY AUTOINCREMENT, candle_ts INTEGER NOT NULL, direction TEXT NOT NULL,
                  event TEXT NOT NULL, details TEXT NOT NULL, created_at TEXT NOT NULL,
                  UNIQUE(candle_ts,direction,event))""")
+            row=db.execute("SELECT state FROM strategy_state WHERE id=1").fetchone()
+            recovered=json.loads(row[0])
+            if recovered.get("phase") not in ("IN_POSITION","MANAGE"):
+                recovered={"phase":"SCAN","direction":None}
+                db.execute("UPDATE strategy_state SET state=? WHERE id=1",(json.dumps(recovered),))
     def _load(self):
         with sqlite3.connect(self.db_path) as db:
             r=db.execute("SELECT state,enabled,last_candle FROM strategy_state WHERE id=1").fetchone()
@@ -122,6 +127,8 @@ class StrategyRunner:
     def on_quote(self,tick:dict,candles:list[dict]):
         state,enabled,_=self._load()
         if not enabled or not state: return
+        quote_ts=tick.get("timestamp_ms")
+        if not isinstance(quote_ts,(int,float)) or abs(time.time()*1000-quote_ts)>30_000: return
         bid=tick.get("best_bid"); ask=tick.get("best_ask")
         if not isinstance(bid,(int,float)) or not isinstance(ask,(int,float)) or bid<=0 or ask<bid:return
         mid=(bid+ask)/2
